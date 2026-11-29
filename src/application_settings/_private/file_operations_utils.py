@@ -1,6 +1,45 @@
 """Utilities for file operations"""
 
+import contextlib
+import os
+import shutil
+import tempfile
+import time
+from pathlib import Path
 from typing import Any
+
+
+def write_atomically(path: Path, text: str) -> None:
+    """Write text to path as UTF-8, such that path holds either the old or the new text."""
+    tmp: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as fptr:
+            tmp = Path(fptr.name)
+            fptr.write(text)
+            fptr.flush()
+            os.fsync(fptr.fileno())  # pathlib has no fsync
+        if path.exists():
+            shutil.copymode(path, tmp)  # the temporary file is created as 0o600
+        # on Windows, a virus scanner can hold the file for a moment after it is written
+        for delay in (0.01, 0.02, 0.04, 0.08):
+            try:
+                tmp.replace(path)
+                return
+            except PermissionError:
+                time.sleep(delay)
+        tmp.replace(path)
+    except BaseException:
+        if tmp:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
+        raise
 
 
 def deep_update(

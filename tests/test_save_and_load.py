@@ -1,0 +1,111 @@
+# pylint: disable=missing-module-docstring
+# pylint: disable=missing-function-docstring
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from application_settings._private.json_file_operations import load_json, save_json
+from application_settings._private.toml_file_operations import load_toml, save_toml
+
+Saver = Callable[[Path, dict[str, Any]], None]
+Loader = Callable[[Path], dict[str, Any]]
+
+FORMATS = pytest.mark.parametrize(
+    "suffix, saver, loader",
+    [(".json", save_json, load_json), (".toml", save_toml, load_toml)],
+    ids=["json", "toml"],
+)
+UTILS = "application_settings._private.file_operations_utils"
+
+
+def _saved_file(tmp_path: Path, suffix: str, saver: Saver) -> Path:
+    path = tmp_path / f"settings{suffix}"
+    path.touch()
+    saver(path, {"name": "old", "port": 1})
+    return path
+
+
+@FORMATS
+def test_a_failed_save_keeps_the_old_file(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    old_text = path.read_bytes()
+    with pytest.raises(TypeError):
+        saver(path, {"name": object()})
+    assert path.read_bytes() == old_text
+    assert loader(path) == {"name": "old", "port": 1}
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@FORMATS
+def test_a_save_leaves_only_the_file(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    saver(path, {"port": 2})
+    assert loader(path) == {"name": "old", "port": 2}
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="permissions are POSIX only")
+@FORMATS
+def test_a_save_keeps_the_permissions(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    path.chmod(0o644)
+    saver(path, {"port": 2})
+    assert path.stat().st_mode & 0o777 == 0o644
+    assert loader(path)["port"] == 2
+
+
+@FORMATS
+def test_a_save_retries_while_the_file_is_locked(
+    tmp_path: Path,
+    suffix: str,
+    saver: Saver,
+    loader: Loader,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    real_replace = Path.replace
+    calls: list[int] = []
+
+    def locked_twice(self: Path, target: Path) -> Path:
+        calls.append(1)
+        if len(calls) <= 2:
+            raise PermissionError("locked")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", locked_twice)
+    monkeypatch.setattr(f"{UTILS}.time.sleep", lambda _: None)
+    saver(path, {"port": 2})
+    assert len(calls) == 3
+    assert loader(path)["port"] == 2
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@FORMATS
+def test_a_save_raises_if_the_file_stays_locked(
+    tmp_path: Path,
+    suffix: str,
+    saver: Saver,
+    loader: Loader,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+
+    def always_locked(self: Path, target: Path) -> Path:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "replace", always_locked)
+    monkeypatch.setattr(f"{UTILS}.time.sleep", lambda _: None)
+    with pytest.raises(PermissionError):
+        saver(path, {"port": 2})
+    monkeypatch.undo()
+    assert loader(path) == {"name": "old", "port": 1}
+    assert list(tmp_path.iterdir()) == [path]
