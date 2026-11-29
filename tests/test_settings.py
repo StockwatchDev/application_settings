@@ -205,3 +205,35 @@ def test_update_create_file_failed(
     AnExample1Settings.update({"section1": {"subsec": {"setting3": 5.55}}})
     assert "Creation of file " in caplog.records[-1].msg
     assert " failed." in caplog.records[-1].msg
+
+
+def _fresh_settings(tmp_path: Path) -> None:
+    AnExample1Settings.set_filepath(tmp_path / "settings.json")
+    AnExample1Settings.load()
+
+
+def test_update_keeps_the_fields_of_a_section_that_are_left_out(
+    tmp_path: Path,
+) -> None:
+    _fresh_settings(tmp_path)
+    AnExample1Settings.update({"section1": {"setting1": "changed"}})
+    AnExample1Settings.update({"section1": {"setting2": 5}})
+    section1 = AnExample1Settings.get().section1
+    assert (section1.setting1, section1.setting2) == ("changed", 5)
+
+
+def test_update_keeps_the_fields_around_a_nested_section(tmp_path: Path) -> None:
+    _fresh_settings(tmp_path)
+    AnExample1Settings.update({"section1": {"setting1": "changed"}})
+    AnExample1Settings.update({"section1": {"subsec": {"setting3": 4.4}}})
+    section1 = AnExample1Settings.get().section1
+    assert (section1.setting1, section1.subsec.setting3) == ("changed", 4.4)
+
+
+def test_update_saves_the_merged_values(tmp_path: Path) -> None:
+    _fresh_settings(tmp_path)
+    AnExample1Settings.update({"section1": {"setting1": "changed"}})
+    AnExample1Settings.update({"section1": {"setting2": 5}})
+    AnExample1Settings.load()
+    section1 = AnExample1Settings.get().section1
+    assert (section1.setting1, section1.setting2) == ("changed", 5)

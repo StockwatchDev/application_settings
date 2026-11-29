@@ -1,6 +1,6 @@
 """Module for handling settings."""
 
-from dataclasses import KW_ONLY, replace
+from dataclasses import KW_ONLY, asdict, replace
 from typing import Any, Self, TypeVar
 
 from application_settings.container_base import ParameterContainerBase
@@ -10,6 +10,7 @@ from application_settings.parametrization import ApplicationSettingsSection
 from application_settings.protocols import UpdateableParameterContainerProtocol
 
 from ._private.file_operations import FileFormat
+from ._private.file_operations_utils import deep_update
 
 UpdateableParameterContainerT = TypeVar(
     "UpdateableParameterContainerT", bound=UpdateableParameterContainerProtocol
@@ -62,7 +63,9 @@ def _update_settings_section(
     the_settings_container: UpdateableParameterContainerT,
     changes: dict[str, Any],
 ) -> UpdateableParameterContainerT:
-    "Update parameters and sections with data specified in changes"
+    "Update parameters and sections with data specified in changes; sections are merged"
     # in the_section._set(), which normally is always executed, we ensured that
     # the_section is a dataclass instance and hence we can ignore type errors
-    return replace(the_settings_container, **changes)  # type: ignore[type-var]
+    current = asdict(the_settings_container)  # type: ignore[call-overload]
+    merged = deep_update(current, changes)
+    return replace(the_settings_container, **merged)  # type: ignore[type-var]
