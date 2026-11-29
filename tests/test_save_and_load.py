@@ -1,6 +1,7 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-function-docstring
 import json
+import logging
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -144,3 +145,24 @@ def test_json_is_saved_readable(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8") == json.dumps(
         expected, indent=2, ensure_ascii=False
     )
+
+
+@pytest.mark.parametrize("empty", [False, True], ids=["missing", "empty"])
+@pytest.mark.parametrize(
+    "name, loader",
+    [("settings.json", load_json), ("settings.toml", load_toml)],
+    ids=["json", "toml"],
+)
+def test_a_missing_or_empty_file_loads_as_empty(
+    tmp_path: Path,
+    name: str,
+    loader: Loader,
+    empty: bool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    path = tmp_path / name
+    if empty:
+        path.touch()
+    with caplog.at_level(logging.WARNING):
+        assert loader(path) == {}
+    assert "does not exist or is empty" in caplog.text

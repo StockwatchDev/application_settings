@@ -5,7 +5,7 @@
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from application_settings._private.file_operations_utils import (
     deep_update,
@@ -17,15 +17,10 @@ logger = logging.getLogger(__name__)
 
 def load_json(path: Path) -> dict[str, Any]:
     """Load the info in the json file given by path and return as dict"""
-    data_stored: dict[str, Any] = {}
-    if (
-        path.stat().st_size > 0
-    ):  # this evaluates to false if the file does not exist or is empty
-        with path.open(mode="r", encoding="utf-8") as fptr:
-            data_stored = json.load(fptr)
-    else:
-        logger.warning("File %s does not exist or is empty.", path)
-    return data_stored
+    if text := (path.read_text(encoding="utf-8") if path.is_file() else ""):
+        return cast(dict[str, Any], json.loads(text))
+    logger.warning("File %s does not exist or is empty.", path)
+    return {}
 
 
 def save_json(path: Path, data: dict[str, Any]) -> None:
