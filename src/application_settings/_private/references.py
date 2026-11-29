@@ -2,11 +2,11 @@
 
 A reference must be the whole value of a parameter:
 
-- `${env:NAME}` or `${env:NAME,default}` refers to an environment variable;
-- `${secret:NAME}` or `${secret:NAME,default}` refers to a file in the secrets folder.
+- `${env:VAR_NAME}` or `${env:VAR_NAME,default}` refers to an environment variable;
+- `${secret:file_name}` or `${secret:file_name,default}` refers to a file in the secrets folder.
 
 A value that starts with `$${` is not a reference, the leading `$` is an escape
-that is removed: `$${env:NAME}` becomes the literal `${env:NAME}`.
+that is removed: `$${env:VAR_NAME}` becomes the literal `${env:VAR_NAME}`.
 """
 
 import logging
@@ -26,10 +26,13 @@ Scheme = Literal["env", "secret"]
 _SCHEMES: tuple[Scheme, ...] = ("env", "secret")
 _REFERENCE = re.compile(r"\$\{(?P<body>.*)\}", re.DOTALL)
 _NAME = re.compile(r"[\w.-]+")
+# a complete reference somewhere in a value; as part of a larger value it is not one
+_EMBEDDED_REFERENCE = re.compile(r"\$\{(?:env|secret):[\w.-]+(?:,[^}]*)?\}")
 
 
 def _is_valid_name(name: str) -> bool:
-    # '.' and '..' match the pattern but are not names; they would escape the secrets folder
+    # The pattern allows no '/', '\' or ':', so a name can never be a path. Only '.' and '..'
+    # match it and are path components; they would escape the secrets folder.
     return bool(_NAME.fullmatch(name)) and name not in (".", "..")
 
 
@@ -67,7 +70,7 @@ def parse(value: str) -> Reference | str:
     scheme, separator, rest = match.group("body").partition(":")
     if not separator:
         raise ReferenceSyntaxError(
-            "Invalid reference: expected '${env:NAME}' or '${secret:NAME}'."
+            "Invalid reference: expected '${env:VAR_NAME}' or '${secret:file_name}'."
         )
     if scheme not in _SCHEMES:
         raise ReferenceSyntaxError(
@@ -136,21 +139,29 @@ def _read_secret_file(name: str, secrets_dir: Path | None) -> tuple[str | None, 
     try:
         content = path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as error:
+        # from None: the original message can show content of the file, which may be a secret
         raise ReferenceResolutionError(
             f"File '{name}' in the secrets folder cannot be read ({type(error).__name__})."
         ) from None
-    return content.rstrip("\r\n"), ""
+    # one newline only: it is added by tools like echo, anything beyond it is content
+    if content.endswith("\r\n"):
+        return content[:-2], ""
+    return content.removesuffix("\n"), ""
 
 
 @dataclass(frozen=True)
 class ResolutionReport:
-    """Where the values came from, as dotted paths like 'section.field' or 'hosts[0]'.
+    """Where the values in the resolved data came from.
 
-    A value that is in the data but in neither set is a literal.
+    Each entry is a dotted path like 'section.field' or 'hosts[0]'. A value that is in
+    neither of the two sets was a literal in the data and not a reference.
     """
 
     from_reference: frozenset[str] = frozenset()
+    """Paths of values that were found: the environment variable or secret file exists."""
+
     from_default: frozenset[str] = frozenset()
+    """Paths of references that were not found, so that their default was used."""
 
 
 def resolve_references(
@@ -180,6 +191,13 @@ def resolve_references(
         try:
             parsed = parse(value)
             if isinstance(parsed, str):
+                if parsed == value and _EMBEDDED_REFERENCE.search(value):
+                    # the path only, not the value: it may be a secret
+                    logger.warning(
+                        "Value of '%s' contains a reference, but a reference must be "
+                        "the whole value; the value is taken literally.",
+                        path,
+                    )
                 return parsed
             resolved = resolve(parsed, context)
         except (ReferenceSyntaxError, ReferenceResolutionError) as error:
@@ -210,15 +228,10 @@ def build_context(
     """
     env: dict[str, str] = {}
     if dotenv_file:
-        env.update(_read_dotenv(_absolute(dotenv_file, config_dir)))
+        # an absolute path replaces config_dir in the join
+        env.update(_read_dotenv(config_dir / dotenv_file))
     env.update(os.environ if environ is None else environ)
-    return ReferenceContext(
-        env, _absolute(secrets_dir, config_dir) if secrets_dir else None
-    )
-
-
-def _absolute(path: str, config_dir: Path) -> Path:
-    return config_dir / path  # an absolute path replaces config_dir
+    return ReferenceContext(env, config_dir / secrets_dir if secrets_dir else None)
 
 
 def _read_dotenv(path: Path) -> dict[str, str]:
