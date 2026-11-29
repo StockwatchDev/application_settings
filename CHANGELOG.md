@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still overrides all included files.
 - The value of `__include__` is validated: it must be a non-empty path or an array of non-empty paths;
   otherwise a `ValueError` is raised.
+- `update()` now merges sections: parameters that are not in `changes` keep their current value. Before,
+  a section in `changes` replaced the whole section, and the parameters left out were reset to their
+  defaults (breaking for code that relied on that).
+- Files are read as UTF-8. Before, the default encoding of the platform was used, which on Windows is
+  not UTF-8 (breaking for a file in another encoding with non-ASCII characters; JSON saved by earlier
+  versions is not affected, because it escaped those characters).
+- JSON is saved with an indent of 2 and with non-ASCII characters as they are.
 
 ### Fixed - 0.7.0
 
@@ -31,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `__include__` is no longer reported as an extra parameter.
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
+- Saving no longer corrupts the file when it fails: the new content is written to a temporary file that
+  then replaces the file. Before, the file was emptied first, so a failure left it empty or half written.
+  If replacing the file fails with a `PermissionError`, as happens on Windows when e.g. a virus scanner
+  holds the file for a moment, it is retried for about 150 ms before the error is raised.
+- Saving writes UTF-8 on every platform; before, a toml file with a non-ASCII character could fail to
+  save on Windows.
 - Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in
   the sections `application_config` and `application_settings` (the old keys `__Config_container_class__`
   and `__Settings_container_class__` were no longer in use); a missing parameter without default raises a
