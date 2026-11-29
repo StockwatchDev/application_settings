@@ -166,3 +166,20 @@ def test_a_missing_or_empty_file_loads_as_empty(
     with caplog.at_level(logging.WARNING):
         assert loader(path) == {}
     assert "does not exist or is empty" in caplog.text
+
+
+@FORMATS
+def test_a_save_through_a_symlink_keeps_the_link(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    (tmp_path / "real").mkdir()
+    target = _saved_file(tmp_path / "real", suffix, saver)
+    link = tmp_path / f"link{suffix}"
+    try:
+        link.symlink_to(target)
+    except OSError:
+        pytest.skip("creating a symlink needs privileges on Windows")
+    saver(link, {"port": 2})
+    assert link.is_symlink()
+    assert loader(target)["port"] == 2
+    assert list(target.parent.iterdir()) == [target]
