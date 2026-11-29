@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   otherwise a `ValueError` is raised.
 - `update()` now merges sections: parameters that are not in `changes` keep their current value. Before,
   a section in `changes` replaced the whole section, and the parameters left out were reset to their
-  defaults (breaking for code that relied on that).
+  defaults (breaking for code that relied on that). A parameter whose value is a dictionary is merged
+  in the same way.
 - Files are read as UTF-8. Before, the default encoding of the platform was used, which on Windows is
   not UTF-8 (breaking for a file in another encoding with non-ASCII characters; JSON saved by earlier
   versions is not affected, because it escaped those characters).
@@ -39,7 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
 - Saving no longer corrupts the file when it fails: the new content is written to a temporary file that
-  then replaces the file. Before, the file was emptied first, so a failure left it empty or half written.
+  then replaces the file (or the target of a symlink, so the symlink is kept). Before, the file was
+  emptied first, so a failure left it empty or half written.
   If replacing the file fails with a `PermissionError`, as happens on Windows when e.g. a virus scanner
   holds the file for a moment, it is retried for about 150 ms before the error is raised.
 - Saving writes UTF-8 on every platform; before, a toml file with a non-ASCII character could fail to
