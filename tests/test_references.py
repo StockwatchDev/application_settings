@@ -2,6 +2,7 @@
 
 import logging
 import os
+import traceback
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,9 @@ from application_settings._private.references import (
             "${secret:db-password.txt,fallback}",
             Reference("secret", "db-password.txt", "fallback"),
         ),
+        ("${secret:.secret}", Reference("secret", ".secret", None)),  # a hidden file
+        # only the names '.' and '..' are not allowed
+        ("${secret:..data}", Reference("secret", "..data", None)),
     ],
 )
 def test_parse_reference(value: str, expected: Reference) -> None:
@@ -65,10 +69,37 @@ def test_parse_default(value: str, expected_default: str) -> None:
         "${env:MY_VAR}-b",
         "${env:MY_VAR",  # not closed, so not a reference
         "{env:MY_VAR}",
+        "$$${secret:TEST}",  # the escape is only for exactly '$${' at the start
+        "$$$${secret:TEST}",
     ],
 )
 def test_parse_literal(value: str) -> None:
     assert parse(value) == value
+
+
+@pytest.mark.parametrize(
+    "value", ["prefix-${env:MY_VAR}", "$$${secret:TEST}", "x ${env:A,y} z"]
+)
+def test_embedded_reference_is_literal_with_a_warning(
+    value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        resolved, report = resolve_references({"section": {"a": value}}, _context())
+    assert resolved == {"section": {"a": value}}
+    assert report == ResolutionReport()
+    assert "section.a" in caplog.text
+    assert value not in caplog.text  # the value may be a secret
+
+
+@pytest.mark.parametrize(
+    "value", ["plain", "$${env:MY_VAR}", "cost: $$5", "${env:MY_VAR", "a ${b} c"]
+)
+def test_other_literals_do_not_warn(
+    value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        resolve_references({"a": value}, _context())
+    assert not caplog.records
 
 
 @pytest.mark.parametrize(
@@ -99,6 +130,8 @@ def test_parse_escape(value: str, expected: str) -> None:
         "${env:A} and ${env:B}",  # looks like one reference but is not
         "${env:a/b}",  # no path separators in names
         "${secret:..}",  # would point outside the secrets folder
+        "${secret:../test}",  # a name never contains a path separator
+        "${secret:./../../test}",
         "${secret:.}",
         "${secret:..,default}",
         "${env:..}",  # names are validated the same way for every scheme
@@ -171,6 +204,25 @@ def test_resolve_file_strips_trailing_newline(tmp_path: Path, content: str) -> N
     assert resolve(Reference("secret", "pw"), context).value == "s3cret"
 
 
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        ("s3cret\n\n", "s3cret\n"),  # only one newline is removed
+        ("s3cret\r\n\r\n", "s3cret\r\n"),
+        ("s3cret\n\r\n", "s3cret\n"),
+        ("s3cret\r", "s3cret\r"),  # a lone carriage return is not a newline
+        ("s3cret\n\r", "s3cret\n\r"),
+        ("\n", ""),
+    ],
+)
+def test_resolve_file_strips_one_trailing_newline_only(
+    tmp_path: Path, content: str, expected: str
+) -> None:
+    (tmp_path / "pw").write_bytes(content.encode("utf-8"))
+    context = ReferenceContext(env={}, secrets_dir=tmp_path)
+    assert resolve(Reference("secret", "pw"), context).value == expected
+
+
 def test_resolve_file_keeps_other_whitespace(tmp_path: Path) -> None:
     (tmp_path / "pw").write_text(" s3 cret ", encoding="utf-8")
     context = ReferenceContext(env={}, secrets_dir=tmp_path)
@@ -229,12 +281,26 @@ def test_resolve_file_unreadable_content_is_not_replaced_by_default(
 ) -> None:
     (tmp_path / "pw").write_bytes(b"\xff\xfe\x00bad")
     context = ReferenceContext(env={}, secrets_dir=tmp_path)
-    with pytest.raises(ReferenceResolutionError, match="pw"):
+    with pytest.raises(ReferenceResolutionError, match="pw") as excinfo:
         resolve(Reference("secret", "pw", "fallback"), context)
+    # the original error shows (a byte of) the content, so it must not be chained
+    shown = "".join(traceback.format_exception(excinfo.value))
+    assert "0xff" not in shown
 
 
 @pytest.mark.parametrize(
-    "name", ["..", ".", "../pw", "sub/pw", "sub\\pw", "/etc/passwd", "C:\\pw", ""]
+    "name",
+    [
+        "..",
+        ".",
+        "../pw",
+        "./../../pw",
+        "sub/pw",
+        "sub\\pw",
+        "/etc/passwd",
+        "C:\\pw",
+        "",
+    ],
 )
 def test_resolve_file_rejects_unsafe_names(tmp_path: Path, name: str) -> None:
     (tmp_path / "pw").write_text("s3cret", encoding="utf-8")
@@ -243,6 +309,12 @@ def test_resolve_file_rejects_unsafe_names(tmp_path: Path, name: str) -> None:
     with pytest.raises(ReferenceSyntaxError) as excinfo:
         resolve(Reference("secret", name, "default-value"), context)
     assert "default-value" not in str(excinfo.value)
+
+
+def test_resolve_hidden_file(tmp_path: Path) -> None:
+    (tmp_path / ".secret").write_text("s3cret", encoding="utf-8")
+    context = ReferenceContext(env={}, secrets_dir=tmp_path)
+    assert resolve(Reference("secret", ".secret"), context).value == "s3cret"
 
 
 def test_resolve_file_follows_symlinks_in_secrets_dir(tmp_path: Path) -> None:

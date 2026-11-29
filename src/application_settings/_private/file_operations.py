@@ -74,6 +74,7 @@ def get_container_from_file(
         throw_if_file_not_found=throw_if_file_not_found,
         create_file_if_not_found=False,
     ):
+        # _check_filepath has already logged why (or raised, if throw_if_file_not_found)
         return ""
     real_path = cast(Path, path)
     if not (loader := _get_loader(path=real_path)):
@@ -167,8 +168,8 @@ def _load_with_includes(
         # includes are loaded before references are resolved, so they cannot hold one
         if "${" in included_file:
             raise ValueError(
-                "__include__ does not support references; "
-                f"use a literal path instead of '{included_file}'"
+                "__include__ does not support references, so '${' is not allowed "
+                f"in a path; use a literal path instead of '{included_file}'"
             )
         if is_valid_filepath(included_file, platform="auto"):
             included_file_path = Path(included_file)
@@ -181,10 +182,17 @@ def _load_with_includes(
                 throw_if_file_not_found=throw_if_file_not_found,
                 create_file_if_not_found=False,
             ):
+                # _check_filepath accepted the extension, so there is a loader for it
+                included_loader = cast(
+                    Callable[[Path], dict[str, Any]], _get_loader(included_file_path)
+                )
                 data_included = deep_update(
                     data_included,
                     _load_with_includes(
-                        included_file_path, throw_if_file_not_found, loader, chain
+                        included_file_path,
+                        throw_if_file_not_found,
+                        included_loader,
+                        chain,
                     ),
                 )
         else:

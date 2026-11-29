@@ -5,7 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.6.0.dev] - Unreleased
+## [0.7.0.dev0] - Unreleased
+
+### Added - 0.7.0
+
+- Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
+  comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
+  on limits and on settings in the chapter on usage in a library package, with an example.
+
+### Changed - 0.7.0
+
+- File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
+  values are replaced. Before, a section in the including file replaced the whole section of an
+  included file (breaking for configs that relied on that).
+- When several files are included, a file now overrides the ones listed before it. Before, the first
+  file listed took precedence (breaking for configs with overlapping includes). The including file
+  still overrides all included files.
+- The value of `__include__` is validated: it must be a non-empty path or an array of non-empty paths;
+  otherwise a `ValueError` is raised.
+
+### Fixed - 0.7.0
+
+- Files that include each other now raise a `ValueError` instead of a `RecursionError`.
+- Paths in `__include__` are now normalised (`..` is resolved).
+- `__include__` is no longer reported as an extra parameter.
+- A toml file can include a json file and vice versa. Before, an included file was parsed with the
+  loader of the including file, which failed when the formats differed.
+- Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in
+  the sections `application_config` and `application_settings` (the old keys `__Config_container_class__`
+  and `__Settings_container_class__` were no longer in use); a missing parameter without default raises a
+  `ValidationError`, not a `TypeError`; unknown entries and defaults that are used are logged, not ignored
+  silently; typos.
+
+## [0.6.0] - Released 2026-11-25
 
 ### Added - 0.6.0
 
@@ -15,9 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   import string for the Config class / the Settings class that the application uses and whether or not
   to use `application_settings` in strict mode.
 - Support for Python 3.15
-- References in config files: the value of a parameter can be `${env:NAME}`, `${env:NAME,default}`,
-  `${secret:NAME}` or `${secret:NAME,default}` to take the value from an environment variable or from a file in
-  a secrets folder. Environment variables can be read from a dotenv file without changing the environment
+- References in config files: the value of a parameter can be `${env:VAR_NAME}`, `${env:VAR_NAME,default}`,
+  `${secret:file_name}` or `${secret:file_name,default}` to take the value from an environment variable or from a
+  file in a secrets folder. Environment variables can be read from a dotenv file without changing the environment
   of the process. This is configured with the new parameters `dotenv_file` and `secrets_dir` in
   `ApplicationConfigSection`. See the chapter on environment variables and secrets in the docs.
 - Support for secrets in config: parameters annotated with `Secret[...]` (`Secret` and the exceptions
@@ -25,34 +57,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `repr`, logs and validation errors. A secret that does not come from a reference gives a warning, or
   a `SecretsError` in strict mode. `Secret` is not supported in settings.
 - Dependency python-dotenv.
-- Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
-  comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
-  on limits and on settings in the chapter on usage in a library package, with an example.
 
 ### Changed - 0.6.0
 
 - Logging now done with the standard logger, no longer with loguru
 - Minimal version of pydantic is now 2.7, because we use `pydantic.Secret`.
-- File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
-  values are replaced. Before, a section in the including file replaced the whole section of an
-  included file (breaking for configs that relied on that).
-- When several files are included, a file now overrides the ones listed before it. Before, the first
-  file listed took precedence (breaking for configs with overlapping includes). The including file
-  still overrides all included files.
-- The value of `__include__` is validated: it must be a non-empty path or an array of non-empty paths,
-  and it cannot contain a reference (`${...}`); otherwise a `ValueError` is raised.
 
 ### Fixed - 0.6.0
 
 - Toml files read with `tomlkit` need to be `unwrap`ped before processing with pydantic.
-- Files that include each other now raise a `ValueError` instead of a `RecursionError`.
-- Paths in `__include__` are now normalised (`..` is resolved).
-- `__include__` is no longer reported as an extra parameter.
-- Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in
-  the sections `application_config` and `application_settings` (the old keys `__Config_container_class__`
-  and `__Settings_container_class__` were no longer in use); a missing parameter without default raises a
-  `ValidationError`, not a `TypeError`; unknown entries and defaults that are used are logged, not ignored
-  silently; typos.
 
 ### Removed - 0.6.0
 

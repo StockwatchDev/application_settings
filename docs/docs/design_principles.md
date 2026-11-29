@@ -31,7 +31,7 @@ The package is meant to be developer-friendly for the deployment concerns of lib
 as well as of applications. A library declares the parameters that it needs as a typed
 section, and whoever deploys the application sets them in the config file of the
 application, in one place, without the library choosing a file format or a location
-(see [Usage in a library package](./5-Usage_in_a_library_package.md)).
+(see [Usage in a library package](./5-usage_in_a_library_package.md)).
 
 Config is delivered as a file. That suits deployments, for instance with infrastructure
 as code, in which tooling renders or mounts that file, and in which the file refers to
@@ -177,7 +177,7 @@ references. Everything else is left to libraries that do it well:
 
 When a requirement can be met by a pydantic type or constraint, the documentation shows
 how to use it instead of the package building it (see
-[Handling deviations](./6-Handling_deviations.md)).
+[Handling deviations](./6-handling_deviations.md)).
 
 ## What this means for new features
 
@@ -210,7 +210,7 @@ The package does not fetch secrets from a cloud secret manager either: that need
 credentials, network access and caching, and getting a secret into the deployment is a
 task for the deployer, not for the developer. A store such as Azure Key Vault is used
 through the platform, which delivers the secrets as files or environment variables (see
-[Environment variables and secrets](./8-Secrets.md)).
+[Environment variables and secrets](./8-secrets.md)).
 
 ## How this differs from pydantic-settings
 

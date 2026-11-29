@@ -157,6 +157,16 @@ def test_json_includes(tmp_path: Path) -> None:
     assert (data["name"], data["port"]) == ("m", 4)
 
 
+def test_formats_can_be_mixed(tmp_path: Path) -> None:
+    _write(tmp_path, "common.json", json.dumps({"port": 4}))
+    _write(tmp_path, "middle.toml", 'ratio = 2.5\n__include__ = "common.json"\n')
+    main = _write(
+        tmp_path, "main.json", json.dumps({"name": "m", "__include__": "middle.toml"})
+    )
+    data = _load(main)
+    assert (data["name"], data["ratio"], data["port"]) == ("m", 2.5, 4)
+
+
 def test_missing_include_is_skipped_with_a_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

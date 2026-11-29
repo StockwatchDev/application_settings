@@ -92,11 +92,11 @@ is logged: as a debug message, or as a warning when `strict_mode` is set in the 
 
 Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info
-on data validation is given in the [section on handling deviations](./6-Handling_deviations.md)
+on data validation is given in the [section on handling deviations](./6-handling_deviations.md)
 
 Values in a config file can also refer to environment variables and to files, for example
 to keep a password out of the config file. This is described in the chapter on
-[environment variables and secrets](./8-Secrets.md).
+[environment variables and secrets](./8-secrets.md).
 
 ## Location, name and type of the file
 
@@ -203,7 +203,7 @@ module from the standard library:
 It is good practice make a separate module that defines the container class and the
 sections and to add both the convenience function for setting the filepath via the
 cli and the `load` statement in that module.
-[This may help to prevent initialization problems.](7-Recipes.md#initialization-needs-to-depend-on-configuration)
+[This may help to prevent initialization problems.](7-recipes.md#initialization-needs-to-depend-on-configuration)
 
 ## Handling FileNotFoundError
 
@@ -261,8 +261,9 @@ The file inclusion mechanism has been kept simple; the following rules apply:
   else, like a number or an empty string, raises a `ValueError`.
 - A path is relative to the folder of the file that includes it; an absolute path is
   allowed as well.
+- Formats can be mixed: a toml file can include a json file and vice versa.
 - The value of `__include__` must be a literal path: it cannot hold a
-  [reference](./8-Secrets.md) like `${env:NAME}`, because files are included before
+  [reference](./8-secrets.md) like `${env:NAME}`, because files are included before
   references are resolved. A value that contains `${` raises a `ValueError`.
 - File inclusion can only be specified at the top level, not inside a section.
 - File inclusion is only available for configuration, not for settings.
