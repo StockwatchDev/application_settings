@@ -21,7 +21,7 @@ def load_json(path: Path) -> dict[str, Any]:
     if (
         path.stat().st_size > 0
     ):  # this evaluates to false if the file does not exist or is empty
-        with path.open(mode="r") as fptr:
+        with path.open(mode="r", encoding="utf-8") as fptr:
             data_stored = json.load(fptr)
     else:
         logger.warning("File %s does not exist or is empty.", path)
@@ -32,4 +32,4 @@ def save_json(path: Path, data: dict[str, Any]) -> None:
     """Update the json file given by path with the data"""
     old_data = load_json(path)
     updated_data = deep_update(old_data, data)
-    write_atomically(path, json.dumps(updated_data))
+    write_atomically(path, json.dumps(updated_data, indent=2, ensure_ascii=False))

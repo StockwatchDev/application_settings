@@ -22,7 +22,7 @@ def load_toml(path: Path) -> dict[str, Any]:
     if (
         path.stat().st_size > 0
     ):  # this evaluates to false if the file does not exist or is empty
-        with path.open(mode="r") as fptr:
+        with path.open(mode="r", encoding="utf-8") as fptr:
             data_stored = tomlkit.load(fptr).unwrap()
     else:
         logger.warning("File %s does not exist or is empty.", path)

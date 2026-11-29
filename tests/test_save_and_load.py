@@ -1,5 +1,6 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-function-docstring
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -109,3 +110,37 @@ def test_a_save_raises_if_the_file_stays_locked(
     monkeypatch.undo()
     assert loader(path) == {"name": "old", "port": 1}
     assert list(tmp_path.iterdir()) == [path]
+
+
+@FORMATS
+def test_non_ascii_text_survives_a_round_trip(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    saver(path, {"name": "café ✓"})
+    assert loader(path)["name"] == "café ✓"
+
+
+@pytest.mark.parametrize(
+    "name, content, loader",
+    [
+        ("settings.json", '{"name": "café ✓"}', load_json),
+        ("settings.toml", 'name = "café ✓"\n', load_toml),
+    ],
+    ids=["json", "toml"],
+)
+def test_a_utf8_file_is_read_correctly(
+    tmp_path: Path, name: str, content: str, loader: Loader
+) -> None:
+    path = tmp_path / name
+    path.write_bytes(content.encode("utf-8"))
+    assert loader(path)["name"] == "café ✓"
+
+
+def test_json_is_saved_readable(tmp_path: Path) -> None:
+    path = _saved_file(tmp_path, ".json", save_json)
+    save_json(path, {"name": "café ✓", "section": {"port": 2}})
+    expected = {"name": "café ✓", "port": 1, "section": {"port": 2}}
+    assert path.read_text(encoding="utf-8") == json.dumps(
+        expected, indent=2, ensure_ascii=False
+    )
