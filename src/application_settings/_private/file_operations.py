@@ -182,10 +182,17 @@ def _load_with_includes(
                 throw_if_file_not_found=throw_if_file_not_found,
                 create_file_if_not_found=False,
             ):
+                # _check_filepath accepted the extension, so there is a loader for it
+                included_loader = cast(
+                    Callable[[Path], dict[str, Any]], _get_loader(included_file_path)
+                )
                 data_included = deep_update(
                     data_included,
                     _load_with_includes(
-                        included_file_path, throw_if_file_not_found, loader, chain
+                        included_file_path,
+                        throw_if_file_not_found,
+                        included_loader,
+                        chain,
                     ),
                 )
         else:

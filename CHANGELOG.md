@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files that include each other now raise a `ValueError` instead of a `RecursionError`.
 - Paths in `__include__` are now normalised (`..` is resolved).
 - `__include__` is no longer reported as an extra parameter.
+- A toml file can include a json file and vice versa. Before, an included file was parsed with the
+  loader of the including file, which failed when the formats differed.
 
 ## [0.6.0] - Released 2026-11-25
 
