@@ -91,9 +91,9 @@ The field names of a Section class are found as:
 The order of sections and/or fields in the file does not have to adhere to the order
 in which fields have been specified in the Container - or Section classes.
 
-Sections and/or fields in the files that are not defined in the classes are ignored. This
-is logged: as a debug message, or as a warning when `strict_mode` is set in the section
-`application_config` (config) or `application_settings` (settings).
+Sections and/or fields in the files that are not defined in the classes are ignored and
+logged. In strict mode, a config with such entries does not load, and settings log a
+warning (see [handling deviations](./6-handling_deviations.md)).
 
 Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info

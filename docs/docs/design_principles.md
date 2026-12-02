@@ -110,7 +110,9 @@ an environment variable by its name, would need a design that respects this prin
 An application should start with sensible defaults when there is no file, when a section
 is missing or when a file has unknown entries. These deviations are logged: quietly by
 default, and at warning level when `strict_mode` is set. Production setups can then turn
-on strict mode and fail early.
+on strict mode and fail early: in a config, unknown entries and secrets that do not come
+from a reference are then errors. A default that is used stays a warning, because a file
+does not have to be complete, and unknown entries in settings stay a warning as well (P2).
 
 An error that is always raised is reserved for things that cannot work, such as an
 invalid include path, a reference that cannot be resolved without a default, or a

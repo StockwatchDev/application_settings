@@ -129,9 +129,24 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
             data_stored, report = resolve_config_data(data_stored, path.parent)
         # instantiate the ParameterContainer with the stored data
         new_instance = cls._build(data_stored)
+        # report before the secret check: a misspelled secret would show up as a default
+        new_instance._report_deviations(data_stored, _is_strict(new_instance))
         if cls.kind() == ParameterKind.CONFIG:
             # check before storing, so that a failure does not replace the current config
             check_secrets(new_instance, data_stored, report, _is_strict(new_instance))
+        return new_instance._set()
+
+    @classmethod
+    def set(cls, data: dict[str, Any]) -> Self:
+        """Create a new dataclass instance using data and set the singleton.
+
+        Raises:
+            UnknownParameterError: if data for a config has unknown parameters and says
+                to apply strict mode
+            ValidationError: if a value cannot be coerced into the specified parameter type
+        """
+        new_instance = cls._build(data)
+        new_instance._report_deviations(data, _is_strict(new_instance))
         return new_instance._set()
 
     def _save(self) -> Self:
@@ -155,8 +170,11 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
         return _do_load(cls.kind(), cls.filepath(), throw_if_file_not_found)
 
 
-def _is_strict(container: object) -> bool:
-    """Whether the application_config section of the container says to apply strict mode."""
+def _is_strict(container: ParameterContainerBase) -> bool:
+    """Whether strict mode applies to this new container instance."""
+    if container.kind() == ParameterKind.SETTINGS:
+        # SettingsBase is no dataclass, so its application_settings is not read from the data
+        return log_level(ParameterKind.SETTINGS) == logging.WARNING
     section = getattr(container, "application_config", None)
     return isinstance(section, ApplicationConfigSection) and section.strict_mode
 

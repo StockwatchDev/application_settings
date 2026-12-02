@@ -5,12 +5,16 @@ from abc import ABC, abstractmethod
 from dataclasses import fields
 from typing import Any, Self, cast
 
-from pydantic import ValidationError
+from pydantic import AliasChoices, AliasPath, ValidationError
 from pydantic.dataclasses import is_pydantic_dataclass
 
 from application_settings._private.secret_checks import (
     forbid_secrets,
     redact_validation_error,
+)
+from application_settings._private.unknown_parameters import (
+    copy_tables,
+    report_unknown_parameters,
 )
 from application_settings.parameter_kind import ParameterKind, ParameterKindStr
 from application_settings.parametrization import log_level
@@ -60,18 +64,29 @@ class ParameterContainerSectionBase(ABC):
 
     @classmethod
     def set(cls, data: dict[str, Any]) -> Self:
-        """Create a new dataclass instance using data and set the singleton."""
-        return cls._build(data)._set()
+        """Create a new dataclass instance using data and set the singleton.
+
+        Raises:
+            UnknownParameterError: if data for a config has unknown parameters and the
+                stored ApplicationConfigSection says to apply strict mode
+            ValidationError: if a value cannot be coerced into the specified parameter type
+        """
+        new_instance = cls._build(data)
+        new_instance._report_deviations(data, log_level(cls.kind()) == logging.WARNING)
+        return new_instance._set()
 
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Self:
         """Create a new dataclass instance using data, without setting the singleton."""
         try:
-            new_instance = cls(**data)
+            return cls(**copy_tables(data))
         except ValidationError as error:
             if (redacted := redact_validation_error(error, cls)) is error:
                 raise
             raise redacted from None  # the original error shows the secrets
+
+    def _report_deviations(self, data: dict[str, Any], is_strict: bool) -> None:
+        """Report defaults and unknown parameters; unknown ones are fatal for a strict config."""
         # config sections may be initialized without data in two situations:
         # - during import, because a config section is a class variables of
         #   a dataclass and hence will always be initialized without data if
@@ -79,9 +94,18 @@ class ParameterContainerSectionBase(ABC):
         # - when the application is used in a zero conf manner.
         # In these cases we don't want to do check for uninitialized and we
         # will not have extra parameters, in all other cases we do check.
-        if data:
-            new_instance._check_uninitialized_and_extra(data)
-        return new_instance
+        if not data:
+            return
+        level = logging.WARNING if is_strict else logging.DEBUG
+        self._report_defaults(data, level)
+        # a class without the dataclass decorator is rejected in _set()
+        if is_pydantic_dataclass(type(self)):
+            report_unknown_parameters(
+                type(self),
+                data,
+                level,
+                is_strict and self.kind() == ParameterKind.CONFIG,
+            )
 
     @classmethod
     def _get(
@@ -121,10 +145,10 @@ class ParameterContainerSectionBase(ABC):
         except TypeError:
             return False
 
-    def _check_uninitialized_and_extra(
-        self, data: dict[str, Any], section_name: str = ""
+    def _report_defaults(
+        self, data: dict[str, Any], level: int, section_name: str = ""
     ) -> Self:
-        """Check if extra parameters were provided and/or parameters were missing; if so, log message."""
+        """Log the parameters that are not present in data."""
 
         # Subclasses shall be pydantic dataclasses, however, this base class is not
         # Hence, filter in order to do this check only for instances of pydantic dataclasses.
@@ -143,47 +167,61 @@ class ParameterContainerSectionBase(ABC):
                 for fld in fields(self)  # type: ignore[arg-type]
                 if self._is_parameter_container_section(fld.type)
             }
+            # the values that data has for the fields, by field name
+            given = {
+                name: value
+                for name in field_names
+                for found, value in (_find_value(type(self), name, data),)
+                if found
+            }
             # uninitialized fields are found by removing from field_names the subsection_names
             # and the fields that are set in data
-            uninitialized_field_names = (
-                field_names - subsection_names - set(data.keys())
-            )
-            for uninitialized_field in uninitialized_field_names:
+            for uninitialized_field in field_names - subsection_names - set(given):
                 logger.log(
-                    log_level(self.kind()),
+                    level,
                     "Parameter %s%s initialized with default value.",
                     uninitialized_field,
                     section_specifier,
                 )
-            # data may also contain elements that are not fields, and we want to report that as well
-            extra_data_fields = set(data.keys()) - field_names
-            for extra_data_field in extra_data_fields:
-                logger.log(
-                    log_level(self.kind()),
-                    "Ignoring extra parameter %s%s because it is not used for initialization.",
-                    extra_data_field,
-                    section_specifier,
-                )
-            # get subsections so that these can be checked as well
-            subsections = [
-                (
-                    subsection_name,
-                    cast(
-                        ParameterContainerSectionProtocol,
-                        getattr(self, subsection_name),
-                    ),
-                )
-                for subsection_name in subsection_names
-            ]
             # names of subsections should be prefixed with the current section_name, followed by a dot
             prefix = f"{section_name}." if section_name else ""
             # recurse into subsections, if any
-            for subsec_name, subsec in subsections:
-                sub_data = data.get(subsec_name, {})
-                subsec._check_uninitialized_and_extra(  # pylint: disable=protected-access
-                    sub_data, f"{prefix}{subsec_name}"
-                )
+            for subsec_name in subsection_names:
+                # a value that is not a table, such as an instance, has no defaults to report
+                if isinstance(sub_data := given.get(subsec_name, {}), dict):
+                    subsec = cast(
+                        ParameterContainerSectionProtocol, getattr(self, subsec_name)
+                    )
+                    subsec._report_defaults(  # pylint: disable=protected-access
+                        sub_data, level, f"{prefix}{subsec_name}"
+                    )
         return self
+
+
+def _find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
+    """Whether data has a value for the field name of the pydantic dataclass cls, and that value."""
+    alias = cls.__pydantic_fields__[name].validation_alias
+    keys: list[str | AliasPath] = []
+    if isinstance(alias, AliasChoices):
+        keys.extend(alias.choices)
+    elif alias is not None:
+        keys.append(alias)
+    config = getattr(cls, "__pydantic_config__", {})
+    if (
+        alias is None
+        or config.get("validate_by_name")
+        or config.get("populate_by_name")
+    ):
+        keys.append(name)
+    for key in keys:
+        value: Any = data
+        try:
+            for part in key.path if isinstance(key, AliasPath) else [key]:
+                value = value[part]
+        except (KeyError, IndexError, TypeError):
+            continue
+        return True, value
+    return False, None
 
 
 def _check_dataclass_decorator(obj: Any) -> None:

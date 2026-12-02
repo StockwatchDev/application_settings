@@ -12,9 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
   comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
   on limits and on settings in the chapter on usage in a library package, with an example.
+- `UnknownParameterError`, raised when a config in strict mode has unknown parameters.
 
 ### Changed - 0.7.0
 
+- In strict mode, a config with unknown parameters or sections no longer loads: an
+  `UnknownParameterError` is raised, by `load()` and by `set()` (breaking for config files with
+  `strict_mode = true` that have such entries). Settings only log a warning.
+- A class with the pydantic configuration `ConfigDict(extra="allow")` no longer accepts unknown keys in a
+  config in strict mode (breaking). Declare a `dict[str, Any]` parameter for free keys instead, see
+  [free keys in strict mode](https://stockwatchdev.github.io/application_settings/stable/6-handling_deviations/#free-keys-in-strict-mode).
+- Requires pydantic 2.12 or higher; pydantic-core is listed as a dependency.
+- Validators and `__post_init__` run twice when data is loaded or set, to find unknown parameters.
 - File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
   values are replaced. Before, a section in the including file replaced the whole section of an
   included file (breaking for configs that relied on that).
@@ -37,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files that include each other now raise a `ValueError` instead of a `RecursionError`.
 - Paths in `__include__` are now normalised (`..` is resolved).
 - `__include__` is no longer reported as an extra parameter.
+- Strict mode now applies to the first load of a file; before, the flag of the previously loaded
+  parameters was used.
+- Unknown parameters are now also found in optional sections, lists, dictionaries, nested dataclasses
+  and in classes with annotations given as strings; a parameter set via its alias is no longer
+  reported as unknown.
+- A parameter or section that is set via its alias is no longer reported as initialized with its
+  default value.
+- `set()` with a section instance as value no longer raises an `AttributeError`.
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
 - Saving no longer corrupts the file when it fails: the new content is written to a temporary file that

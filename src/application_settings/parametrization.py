@@ -10,6 +10,7 @@ from typing import Any, Self, cast
 from attributes_doc import attributes_doc
 from pydantic.dataclasses import dataclass, is_pydantic_dataclass
 
+from application_settings._private.unknown_parameters import report_unknown_parameters
 from application_settings.parameter_kind import ParameterKind, ParameterKindStr
 from application_settings.protocols import ParameterContainerSectionProtocol
 
@@ -70,7 +71,12 @@ class ApplicationSettingsContainerSectionBase(ABC):
 
     @classmethod
     def set(cls, data: dict[str, Any]) -> Self:
-        """Create a new dataclass instance using data and set the singleton."""
+        """Create a new dataclass instance using data and set the singleton.
+
+        Raises:
+            UnknownParameterError: if data for the config section has unknown parameters
+                and says to apply strict mode
+        """
         new_instance = cls(**data)
         # config sections may be initialized without data in two situations:
         # - during import, because a config section is a class variables of
@@ -80,7 +86,12 @@ class ApplicationSettingsContainerSectionBase(ABC):
         # In these cases we don't want to do check for uninitialized and we
         # will not have extra parameters, in all other cases we do check.
         if data:
-            new_instance._check_uninitialized_and_extra(data)
+            is_strict = bool(getattr(new_instance, "strict_mode", False))
+            level = logging.WARNING if is_strict else logging.DEBUG
+            new_instance._report_defaults(data, level)
+            report_unknown_parameters(
+                cls, data, level, is_strict and cls.kind() == ParameterKind.CONFIG
+            )
         return new_instance._set()
 
     @classmethod
@@ -110,10 +121,10 @@ class ApplicationSettingsContainerSectionBase(ABC):
         # ApplicationSettingsSection does not have subsections
         return self
 
-    def _check_uninitialized_and_extra(
-        self, data: dict[str, Any], section_name: str = ""
+    def _report_defaults(
+        self, data: dict[str, Any], level: int, section_name: str = ""
     ) -> Self:
-        """Store the singleton and check if extra parameters were provided and/or parameters were missing."""
+        """Log the parameters that are not present in data."""
 
         # Subclasses shall be pydantic dataclasses, however, this base class is not
         # Hence, filter in order to do this check only for instances of pydantic dataclasses.
@@ -125,21 +136,11 @@ class ApplicationSettingsContainerSectionBase(ABC):
             # there are no subsections here
             # uninitialized fields are found by removing from field_names
             # the fields that are set in data
-            uninitialized_field_names = field_names - set(data.keys())
-            for uninitialized_field in uninitialized_field_names:
+            for uninitialized_field in field_names - set(data.keys()):
                 logger.log(
-                    log_level(self.kind()),
+                    level,
                     "Parameter %s%s initialized with default value.",
                     uninitialized_field,
-                    section_specifier,
-                )
-            # data may also contain elements that are not fields, and we want to report that as well
-            extra_data_fields = set(data.keys()) - field_names
-            for extra_data_field in extra_data_fields:
-                logger.log(
-                    log_level(self.kind()),
-                    "Extra parameter %s%s that is not used for initialization.",
-                    extra_data_field,
                     section_specifier,
                 )
         return self
@@ -158,7 +159,8 @@ class ApplicationSettingsSection(ApplicationSettingsContainerSectionBase):
     """Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when: 
     1) parameters are accessed before a file is loaded
     2) parameters are missing from the loaded file
-    3) unknown parameters are found in the loaded file"""
+    3) unknown parameters are found in the loaded file; they do not make loading fail,
+    because settings are written by the application"""
 
     @staticmethod
     def kind() -> ParameterKind:
@@ -180,8 +182,10 @@ class ApplicationConfigSection(ApplicationSettingsContainerSectionBase):
     1) parameters are accessed before a file is loaded
     2) parameters are missing from the loaded file
     3) unknown parameters are found in the loaded file
-    Moreover, a secret parameter whose value does not come from a reference (but from a default
-    or a literal in the file) raises a SecretsError rather than logging a warning."""
+    Moreover, in strict mode unknown parameters are logged as errors and raise an
+    UnknownParameterError, and a secret parameter whose value does not come from a reference
+    (but from a default or a literal in the file) raises a SecretsError rather than logging
+    a warning."""
 
     dotenv_file: str = ""
     """Path of a dotenv file whose variables can be used in references like '${env:VAR_NAME}';

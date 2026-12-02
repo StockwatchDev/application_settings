@@ -82,6 +82,9 @@ in the `[loguru_config]` part of the config file.
 
 ## Limits
 
+- `set()` on a Section raises an `UnknownParameterError` for unknown keys only if a
+  strict `ApplicationConfigSection` has been stored before, for instance by loading a
+  config with `strict_mode = true`. Hence, it depends on the order of the calls.
 - There is one instance per Section class. Hence, a library cannot be used with two
   different sets of parameters in the same process, and a Section class that occurs
   twice in a Container is not supported: `get()` returns the one that was stored last.

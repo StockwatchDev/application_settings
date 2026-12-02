@@ -1,0 +1,432 @@
+# pylint: disable=missing-module-docstring
+# pylint: disable=missing-function-docstring
+# pylint: disable=missing-class-docstring
+import dataclasses
+import importlib
+import logging
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import AliasChoices, AliasPath, ConfigDict, Field, model_validator
+
+from application_settings import (
+    ApplicationConfigSection,
+    ApplicationSettingsSection,
+    ConfigBase,
+    ConfigSectionBase,
+    Secret,
+    SettingsBase,
+    SettingsSectionBase,
+    UnknownParameterError,
+    dataclass,
+)
+from application_settings.container_section_base import (
+    _ALL_CONTAINER_SECTION_SINGLETONS,
+)
+from application_settings.parametrization import (
+    _ALL_APPLICATION_SETTINGS_CONTAINER_SECTION_SINGLETONS,
+)
+
+STRICT = "[application_config]\nstrict_mode = true\n"
+VALUE = "do-not-show-this-value"
+EXAMPLES = Path(__file__).parents[1] / "examples"
+
+
+@pytest.fixture(autouse=True)
+def clean_singletons() -> Iterator[None]:
+    """A strict ApplicationConfigSection must not leak into other tests"""
+    _ALL_CONTAINER_SECTION_SINGLETONS.clear()
+    _ALL_APPLICATION_SETTINGS_CONTAINER_SECTION_SINGLETONS.clear()
+    yield
+    _ALL_CONTAINER_SECTION_SINGLETONS.clear()
+    _ALL_APPLICATION_SETTINGS_CONTAINER_SECTION_SINGLETONS.clear()
+
+
+@dataclass(frozen=True)
+class Plain:
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class Inner(ConfigSectionBase):
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class Outer(ConfigSectionBase):
+    n: int = 0
+    inner: Inner = Inner()
+
+
+@dataclass(frozen=True)
+class StrConfig(ConfigBase):
+    name: str = ""
+    outer: Outer = Outer()
+    optional: "Inner | None" = None
+    items: list[Inner] = dataclasses.field(default_factory=list)
+    by_name: dict[str, Inner] = dataclasses.field(default_factory=dict)
+    plain: Plain = Plain()
+    text: "Inner" = Inner()
+
+
+@dataclass(frozen=True)
+class AliasConfig(ConfigBase):
+    aliased: Plain = Field(default=Plain(), alias="other-name")
+    only_init: dataclasses.InitVar[int] = 0
+
+
+@dataclass(frozen=True, config=ConfigDict(strict=True))
+class PydanticStrictConfig(ConfigBase):
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class RenamingSection(ConfigSectionBase):
+    new: int = 0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _rename(cls, data: Any) -> Any:
+        # changes its input in place when it gets a table
+        table = data if isinstance(data, dict) else data.kwargs
+        if table and "old" in table:
+            table["new"] = table.pop("old")
+        return data
+
+
+@dataclass(frozen=True)
+class RenamingConfig(ConfigBase):
+    section: RenamingSection = RenamingSection()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _rename(cls, data: Any) -> Any:
+        # only handles what pydantic passes when a dataclass is instantiated
+        if data.kwargs and "former" in data.kwargs:
+            data.kwargs["section"] = data.kwargs.pop("former")
+        return data
+
+
+@dataclass(frozen=True)
+class SecretConfig(ConfigBase):
+    password: Secret[str] = Secret("default")
+
+
+@dataclass(frozen=True)
+class UiSection(SettingsSectionBase):
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class MySettings(SettingsBase):
+    ui: UiSection = UiSection()
+
+
+def _load(cls: type[ConfigBase], tmp_path: Path, content: str) -> ConfigBase:
+    path = tmp_path / "config.toml"
+    path.write_text(content, encoding="utf-8")
+    cls.set_filepath(path)
+    return cls.load()
+
+
+@pytest.mark.parametrize(
+    "content,unknown",
+    [
+        ("typo = 1\n", "typo"),
+        ("[typo]\n", "typo"),
+        ("[outer]\ntypo = 1\n", "outer.typo"),
+        ("[outer.inner]\ntypo = 1\n", "outer.inner.typo"),
+        ("[application_config]\nstrict_mod = true\n", "application_config.strict_mod"),
+        ("[optional]\ntypo = 1\n", "optional.typo"),
+        ("[[items]]\n[[items]]\ntypo = 1\n", "items.1.typo"),
+        ("[by_name.a]\ntypo = 1\n", "by_name.a.typo"),
+        ("[plain]\ntypo = 1\n", "plain.typo"),
+        ("[text]\ntypo = 1\n", "text.typo"),
+    ],
+)
+def test_unknown_key_raises_on_first_load(
+    tmp_path: Path, content: str, unknown: str
+) -> None:
+    if "[application_config]" in content:
+        content += "strict_mode = true\n"
+    else:
+        content += STRICT
+    with pytest.raises(UnknownParameterError) as error:
+        _load(StrConfig, tmp_path, content)
+    assert unknown in str(error.value)
+
+
+def test_all_unknown_keys_in_one_error_without_values(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    content = f'first = "{VALUE}"\n[outer]\nsecond = "{VALUE}"\n{STRICT}'
+    with pytest.raises(UnknownParameterError) as error:
+        _load(StrConfig, tmp_path, content)
+    assert "first" in str(error.value)
+    assert "outer.second" in str(error.value)
+    assert VALUE not in str(error.value)
+    assert VALUE not in caplog.text
+    assert [r.levelno for r in caplog.records if "outer.second" in r.getMessage()] == [
+        logging.ERROR
+    ]
+
+
+def test_failed_load_keeps_previous_config(tmp_path: Path) -> None:
+    _load(StrConfig, tmp_path, 'name = "first"\n' + STRICT)
+    with pytest.raises(UnknownParameterError):
+        _load(StrConfig, tmp_path, 'name = "second"\ntypo = 1\n' + STRICT)
+    assert StrConfig.get().name == "first"
+    assert ApplicationConfigSection.get().strict_mode
+
+
+def test_not_strict_logs_at_debug_also_after_a_strict_load(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _load(StrConfig, tmp_path, STRICT)
+    caplog.clear()
+    caplog.set_level(logging.DEBUG)
+    _load(StrConfig, tmp_path, "[optional]\ntypo = 1\n")
+    assert [r.levelno for r in caplog.records if "optional.typo" in r.getMessage()] == [
+        logging.DEBUG
+    ]
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+def test_defaults_are_warnings_on_first_strict_load(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _load(StrConfig, tmp_path, "[outer]\n" + STRICT)
+    assert [
+        r.levelno for r in caplog.records if "Parameter name " in r.getMessage()
+    ] == [logging.WARNING]
+
+
+def test_container_set(tmp_path: Path) -> None:
+    StrConfig.set({"typo": 1})
+    with pytest.raises(UnknownParameterError):
+        StrConfig.set({"typo": 1, "application_config": {"strict_mode": True}})
+    _load(StrConfig, tmp_path, STRICT)
+    StrConfig.set({"typo": 1})  # the new instance is not strict
+
+
+def test_section_set() -> None:
+    Outer.set({"inner": {"typo": 1}})
+    ApplicationConfigSection.set({"strict_mode": True})
+    with pytest.raises(UnknownParameterError, match="inner.typo"):
+        Outer.set({"inner": {"typo": 1}})
+
+
+def test_application_config_section_set() -> None:
+    ApplicationConfigSection.set({"typo": 1})
+    with pytest.raises(UnknownParameterError, match="typo"):
+        ApplicationConfigSection.set({"strict_mode": True, "typo": 1})
+
+
+def test_set_with_section_instance_as_value() -> None:
+    assert Outer.set({"inner": Inner(n=3)}).inner.n == 3
+    assert StrConfig.set({"outer": Outer(n=4)}).outer.n == 4
+
+
+def test_include_and_schema_are_not_unknown(tmp_path: Path) -> None:
+    (tmp_path / "base.toml").write_text('name = "base"\n', encoding="utf-8")
+    config = _load(
+        StrConfig, tmp_path, '__include__ = "base.toml"\n"$schema" = "x"\n' + STRICT
+    )
+    assert isinstance(config, StrConfig)
+    assert config.name == "base"
+
+
+def test_unknown_key_in_included_file_raises(tmp_path: Path) -> None:
+    (tmp_path / "base.toml").write_text("typo = 1\n", encoding="utf-8")
+    with pytest.raises(UnknownParameterError, match="typo"):
+        _load(StrConfig, tmp_path, '__include__ = "base.toml"\n' + STRICT)
+
+
+def test_alias_and_init_var_are_not_unknown(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    _load(AliasConfig, tmp_path, "only_init = 1\n[other-name]\nn = 1\n" + STRICT)
+    assert "nknown" not in caplog.text
+    with pytest.raises(UnknownParameterError, match="other-name.typo"):
+        _load(AliasConfig, tmp_path, "[other-name]\ntypo = 1\n" + STRICT)
+
+
+def test_pydantic_strict_class_is_checked(tmp_path: Path) -> None:
+    with pytest.raises(UnknownParameterError, match="typo"):
+        _load(PydanticStrictConfig, tmp_path, "typo = 1\n" + STRICT)
+
+
+@pytest.mark.parametrize("table", ["section", "former"])
+def test_key_consumed_by_before_validator_is_not_unknown(
+    tmp_path: Path, table: str
+) -> None:
+    config = _load(RenamingConfig, tmp_path, f"[{table}]\nold = 5\n" + STRICT)
+    assert isinstance(config, RenamingConfig)
+    assert config.section.new == 5
+
+
+def test_unknown_key_is_reported_before_secret_problem(tmp_path: Path) -> None:
+    with pytest.raises(UnknownParameterError, match="pasword"):
+        _load(SecretConfig, tmp_path, f'pasword = "{VALUE}"\n' + STRICT)
+
+
+def test_strict_settings_only_warn(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"ui": {"typo": 1}}', encoding="utf-8")
+    ApplicationSettingsSection.set({"strict_mode": True})
+    MySettings.set_filepath(path)
+    MySettings.load()
+    assert [r.levelno for r in caplog.records if "ui.typo" in r.getMessage()] == [
+        logging.WARNING
+    ]
+    ApplicationConfigSection.set({"strict_mode": True})
+    UiSection.set({"typo": 1})
+
+
+def test_extra_allow_is_refused_and_dict_field_replaces_it(tmp_path: Path) -> None:
+    """The example in the chapter on handling deviations"""
+
+    @dataclass(frozen=True, config=ConfigDict(extra="allow"))
+    class OldPluginSection(ConfigSectionBase):
+        name: str = ""
+
+    @dataclass(frozen=True)
+    class PluginSection(ConfigSectionBase):
+        name: str = ""
+        options: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+    @dataclass(frozen=True)
+    class OldConfig(ConfigBase):
+        plugin: OldPluginSection = OldPluginSection()
+
+    @dataclass(frozen=True)
+    class NewConfig(ConfigBase):
+        plugin: PluginSection = PluginSection()
+
+    before = '[plugin]\nname = "x"\ncolor = "red"\n'
+    _load(OldConfig, tmp_path, before)
+    with pytest.raises(UnknownParameterError, match="plugin.color"):
+        _load(OldConfig, tmp_path, before + STRICT)
+    after = '[plugin]\nname = "x"\n[plugin.options]\ncolor = "red"\n'
+    _load(NewConfig, tmp_path, after + STRICT)
+    assert PluginSection.get().options["color"] == "red"
+
+
+def test_module_with_postponed_annotations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "postponed_config.py").write_text(
+        "from __future__ import annotations\n"
+        "from application_settings import ConfigBase, ConfigSectionBase, dataclass\n"
+        "@dataclass(frozen=True)\n"
+        "class Sub(ConfigSectionBase):\n"
+        "    n: int = 0\n"
+        "@dataclass(frozen=True)\n"
+        "class Root(ConfigBase):\n"
+        "    sub: Sub = Sub()\n",
+        encoding="utf-8",
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+    root = importlib.import_module("postponed_config").Root
+    monkeypatch.delitem(sys.modules, "postponed_config")
+    with pytest.raises(UnknownParameterError, match="sub.typo"):
+        _load(root, tmp_path, "[sub]\ntypo = 1\n" + STRICT)
+
+
+@pytest.mark.parametrize(
+    "folder,module,class_name,filename",
+    [
+        ("quick_start/config", "config", "MyExampleConfig", "config.toml"),
+        ("quick_start/settings", "settings", "MyExampleSettings", "settings.json"),
+        ("recipes/loading", "app_config", "MyAppConfig", "config.toml"),
+        ("recipes/secrets", "app_config", "SecretsExampleConfig", "config.toml"),
+        (
+            "recipes/initialization/my_application",
+            "modules.wrongly_initialized_config",
+            "WronglyInitializedConfig",
+            "config.toml",
+        ),
+    ],
+)
+def test_example_files_load(
+    folder: str, module: str, class_name: str, filename: str
+) -> None:
+    # a separate process, because the examples have modules with the same name
+    code = (
+        "import importlib, sys\n"
+        "sys.path.insert(0, '.')\n"
+        f"cls = getattr(importlib.import_module('{module}'), '{class_name}')\n"
+        f"cls.set_filepath('{filename}', load=True)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", code],
+        cwd=EXAMPLES / folder,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@dataclass(frozen=True)
+class AliasedSection(ConfigSectionBase):
+    first: int = 0
+    second: int = 0
+
+
+@dataclass(frozen=True)
+class AliasKindsConfig(ConfigBase):
+    plain: int = Field(default=0, alias="al-plain")
+    validation: int = Field(default=0, validation_alias="al-validation")
+    choices: int = Field(default=0, validation_alias=AliasChoices("one", "two"))
+    path: int = Field(default=0, validation_alias=AliasPath("table", "key"))
+    section: AliasedSection = Field(default=AliasedSection(), alias="al-section")
+
+
+@dataclass(
+    frozen=True, config=ConfigDict(alias_generator=str.upper, validate_by_name=True)
+)
+class GeneratedAliasConfig(ConfigBase):
+    by_alias: int = 0
+    by_name: int = 0
+
+
+def _defaulted(caplog: pytest.LogCaptureFixture) -> set[str]:
+    """The parameters, with their section, that are reported as default"""
+    return {
+        f"{record.args[0]}{record.args[1]}"
+        for record in caplog.records
+        if "initialized with default" in record.msg
+        and isinstance(record.args, tuple)
+        and "application_config" not in str(record.args[1])
+    }
+
+
+def test_parameter_set_via_alias_is_not_reported_as_default(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    content = (
+        "al-plain = 1\nal-validation = 1\ntwo = 1\n[table]\nkey = 1\n"
+        "[al-section]\nfirst = 1\n"
+    )
+    _load(AliasKindsConfig, tmp_path, content + STRICT)
+    assert _defaulted(caplog) == {"second in section section"}
+    caplog.clear()
+    _load(GeneratedAliasConfig, tmp_path, "BY_ALIAS = 1\nby_name = 1\n" + STRICT)
+    assert not _defaulted(caplog)
+
+
+def test_name_that_is_not_accepted_is_reported_as_default(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    AliasKindsConfig.set({"plain": 1})
+    assert "plain in the root section" in _defaulted(caplog)
