@@ -6,11 +6,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import AliasChoices, AliasPath, ConfigDict, Field
 
 from application_settings import (
     ConfigBase,
     SettingsBase,
     SettingsSectionBase,
+    ValidationError,
     dataclass,
     parameters_folderpath_from_cli,
     settings_filepath_from_cli,
@@ -237,3 +239,83 @@ def test_update_saves_the_merged_values(tmp_path: Path) -> None:
     AnExample1Settings.load()
     section1 = AnExample1Settings.get().section1
     assert (section1.setting1, section1.setting2) == ("changed", 5)
+
+
+@dataclass(frozen=True)
+class AliasedSection(SettingsSectionBase):
+    user_name: str = Field(default="default", alias="userName")
+    other_name: str = Field(
+        default="default", validation_alias=AliasChoices("otherName", "other")
+    )
+    deep: int = Field(default=0, validation_alias=AliasPath("a", "b"))
+    count: int = 0
+
+
+@dataclass(frozen=True)
+class ExtendedSubSection(AnExample1SettingsSubSection):
+    extra_setting: int = 0
+
+
+@dataclass(frozen=True, config=ConfigDict(strict=True))
+class PydanticStrictSection(SettingsSectionBase):
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class MergeSettings(SettingsBase):
+    aliased: AliasedSection = Field(default=AliasedSection(), alias="aliasedSection")
+    sub: AnExample1SettingsSubSection = AnExample1SettingsSubSection()
+    by_key: dict[str, AliasedSection] = Field(default_factory=dict)
+    strict: PydanticStrictSection = PydanticStrictSection()
+    other: int = 0
+
+
+def _merge_settings(tmp_path: Path) -> None:
+    MergeSettings.set_filepath(tmp_path / "settings.json")
+    aliased = {"userName": "alice", "other": "bob", "a": {"b": 7}}
+    MergeSettings.set({"aliasedSection": aliased, "by_key": {"k": aliased}})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"other": 5},
+        {"aliased": {"count": 1}},
+        {"aliasedSection": {"count": 1}},
+        {"by_key": {"k": {"count": 1}}},
+    ],
+)
+def test_update_keeps_aliased_fields(tmp_path: Path, changes: dict[str, Any]) -> None:
+    _merge_settings(tmp_path)
+    updated = MergeSettings.update(changes)
+    for section in (updated.aliased, updated.by_key["k"]):
+        assert (section.user_name, section.other_name, section.deep) == (
+            "alice",
+            "bob",
+            7,
+        )
+
+
+@pytest.mark.parametrize("key", ["user_name", "userName"])
+def test_update_of_an_aliased_field(tmp_path: Path, key: str) -> None:
+    _merge_settings(tmp_path)
+    updated = MergeSettings.update({"aliased": {key: "carol"}})
+    assert (updated.aliased.user_name, updated.aliased.other_name) == ("carol", "bob")
+
+
+def test_update_keeps_the_class_of_a_nested_instance(tmp_path: Path) -> None:
+    MergeSettings.set_filepath(tmp_path / "settings.json")
+    MergeSettings.set({"sub": ExtendedSubSection(extra_setting=3)})
+    assert MergeSettings.update({"other": 5}).sub == ExtendedSubSection(extra_setting=3)
+    updated = MergeSettings.update({"sub": {"setting3": 1.0}})
+    assert updated.sub == ExtendedSubSection(setting3=1.0, extra_setting=3)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"other": "no number"}, {"strict": {"n": "1"}}, {"sub": {"setting3": []}}],
+)
+def test_update_still_validates(tmp_path: Path, changes: dict[str, Any]) -> None:
+    _merge_settings(tmp_path)
+    with pytest.raises(ValidationError):
+        MergeSettings.update(changes)

@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed - 0.7.0
 
 - Files that include each other now raise a `ValueError` instead of a `RecursionError`.
+- `update()` no longer resets fields that have an alias, and no longer turns an instance of a subclass
+  in a section into an instance of the declared class.
 - Paths in `__include__` are now normalised (`..` is resolved).
 - A path given with a long command line option that has an inner dash, like `--config-file`, is no
   longer ignored.
