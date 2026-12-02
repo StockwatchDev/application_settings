@@ -11,7 +11,11 @@ from pathvalidate import is_valid_filepath
 
 from application_settings.container_section_base import ParameterContainerSectionBase
 from application_settings.parameter_kind import ParameterKind
-from application_settings.parametrization import ApplicationConfigSection, log_level
+from application_settings.parametrization import (
+    ApplicationConfigSection,
+    ApplicationSettingsSection,
+    log_level,
+)
 from application_settings.type_notation_helper import PathOrStr
 
 from ._private.file_operations import FileFormat
@@ -171,12 +175,12 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
 
 
 def _is_strict(container: ParameterContainerBase) -> bool:
-    """Whether strict mode applies to this new container instance."""
-    if container.kind() == ParameterKind.SETTINGS:
-        # SettingsBase is no dataclass, so its application_settings is not read from the data
-        return log_level(ParameterKind.SETTINGS) == logging.WARNING
-    section = getattr(container, "application_config", None)
-    return isinstance(section, ApplicationConfigSection) and section.strict_mode
+    """Whether the application_config / application_settings section says to apply strict mode."""
+    section = getattr(container, f"application_{container.kind_string().lower()}", None)
+    return (
+        isinstance(section, ApplicationConfigSection | ApplicationSettingsSection)
+        and section.strict_mode
+    )
 
 
 _ALL_PATHS: dict[int, Path | None] = {}

@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [free keys in strict mode](https://stockwatchdev.github.io/application_settings/stable/6-handling_deviations/#free-keys-in-strict-mode).
 - Requires pydantic 2.12 or higher; pydantic-core is listed as a dependency.
 - Validators and `__post_init__` run twice when data is loaded or set, to find unknown parameters.
+- `SettingsBase` is now a frozen pydantic dataclass, like `ConfigBase`. A settings class has to be
+  declared with `@dataclass(frozen=True)`, as in the documentation (breaking for a subclass that is a
+  non-frozen dataclass: it raises a `TypeError`). `update()` now saves the section
+  `application_settings` as well.
 - File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
   values are replaced. Before, a section in the including file replaced the whole section of an
   included file (breaking for configs that relied on that).
@@ -54,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A parameter or section that is set via its alias is no longer reported as initialized with its
   default value.
 - `set()` with a section instance as value no longer raises an `AttributeError`.
+- The section `application_settings` of a settings file is now read, so `strict_mode` can be set
+  there. Before, the section was ignored and reported as an extra parameter. As for config, the value
+  in the loaded data (default `False`) replaces one set earlier with `ApplicationSettingsSection.set()`.
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
 - Saving no longer corrupts the file when it fails: the new content is written to a temporary file that

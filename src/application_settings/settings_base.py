@@ -3,6 +3,9 @@
 from dataclasses import KW_ONLY, asdict, replace
 from typing import Any, Self, TypeVar
 
+from attributes_doc import attributes_doc
+from pydantic.dataclasses import dataclass
+
 from application_settings.container_base import ParameterContainerBase
 from application_settings.container_section_base import ParameterContainerSectionBase
 from application_settings.parameter_kind import ParameterKind
@@ -26,6 +29,8 @@ class SettingsSectionBase(ParameterContainerSectionBase):
         return ParameterKind.SETTINGS
 
 
+@attributes_doc
+@dataclass(frozen=True)
 class SettingsBase(ParameterContainerBase):
     """Base class for main Settings class, implements the abstract methods of the base(s)"""
 

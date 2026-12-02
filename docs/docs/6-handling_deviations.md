@@ -31,7 +31,7 @@ from the parameter file without problems. Likewise, sections of which all attrib
 have default values can also be omitted without problems. That a parameter is
 initialized with its default value is logged: as a debug message, or as a warning when
 `strict_mode` is set in the section `application_config` (config) or
-`application_settings` (settings, see [the limits](#limits-of-the-check-for-unknown-parameters)).
+`application_settings` (settings).
 
 Note that in the dataclass definitions, attributes without default value have to come
 before attributes with default values.
@@ -119,9 +119,6 @@ does not refuse keys in settings.
   valid keys, as seen from the members of the union that do not match. The path then
   contains the name of the member, e.g. `section.A.key`.
 - The `changes` that are given to `update()` of settings are not checked.
-- The section `application_settings` in a settings file is not read yet. To apply strict
-  mode to settings, call `ApplicationSettingsSection.set({"strict_mode": True})` before
-  loading.
 - The report of parameters that are initialized with their default value does not look
   into optional sections, lists or dictionaries.
 

@@ -280,15 +280,30 @@ def test_strict_settings_only_warn(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     path = tmp_path / "settings.json"
-    path.write_text('{"ui": {"typo": 1}}', encoding="utf-8")
-    ApplicationSettingsSection.set({"strict_mode": True})
+    path.write_text(
+        '{"application_settings": {"strict_mode": true}, "ui": {"typo": 1}}',
+        encoding="utf-8",
+    )
     MySettings.set_filepath(path)
-    MySettings.load()
+    assert MySettings.load().application_settings.strict_mode
+    assert ApplicationSettingsSection.get().strict_mode
     assert [r.levelno for r in caplog.records if "ui.typo" in r.getMessage()] == [
         logging.WARNING
     ]
+    assert "Unknown parameter application_settings" not in caplog.text
     ApplicationConfigSection.set({"strict_mode": True})
     UiSection.set({"typo": 1})
+
+
+def test_update_keeps_application_settings(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"application_settings": {"strict_mode": true}}', encoding="utf-8")
+    MySettings.set_filepath(path)
+    MySettings.load()
+    MySettings.update({"ui": {"n": 2}})
+    reloaded = MySettings.load()
+    assert reloaded.ui.n == 2
+    assert reloaded.application_settings.strict_mode
 
 
 def test_extra_allow_is_refused_and_dict_field_replaces_it(tmp_path: Path) -> None:
