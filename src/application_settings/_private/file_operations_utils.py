@@ -12,6 +12,11 @@ from typing import Any
 def write_atomically(path: Path, text: str) -> None:
     """Write text to path as UTF-8, such that path holds either the old or the new text."""
     path = path.resolve()  # replace the target of a symlink, not the symlink itself
+    if path.exists():
+        # raises for a read-only file: posix would replace it nevertheless, and windows
+        # would fail only after a temporary file is made that it then cannot remove
+        with path.open("ab"):
+            pass
     tmp: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(

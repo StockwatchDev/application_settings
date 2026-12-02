@@ -2,6 +2,7 @@
 # pylint: disable=missing-function-docstring
 import json
 import logging
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -183,3 +184,20 @@ def test_a_save_through_a_symlink_keeps_the_link(
     assert link.is_symlink()
     assert loader(target)["port"] == 2
     assert list(target.parent.iterdir()) == [target]
+
+
+@FORMATS
+def test_a_read_only_file_is_not_saved(
+    tmp_path: Path, suffix: str, saver: Saver, loader: Loader
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    path.chmod(0o444)
+    try:
+        if os.access(path, os.W_OK):
+            pytest.skip("this user can write a read-only file")
+        with pytest.raises(PermissionError):
+            saver(path, {"port": 2})
+        assert loader(path) == {"name": "old", "port": 1}
+        assert list(tmp_path.iterdir()) == [path]
+    finally:
+        path.chmod(0o644)  # such that windows can remove it

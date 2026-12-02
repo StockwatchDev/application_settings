@@ -27,8 +27,9 @@ default.
 
 Files are read and written as UTF-8. A settings file is saved safely: the new content is
 first written to a temporary file next to it, which then replaces the file in one step.
-If saving fails, then the file keeps its old content. JSON is saved with an indent of 2
-and with non-ASCII characters as they are, so that the file is easy to read.
+If saving fails, then the file keeps its old content. A read-only file is not replaced:
+saving it raises a `PermissionError`. JSON is saved with an indent of 2 and with
+non-ASCII characters as they are, so that the file is easy to read.
 
 The examples introduced in the previous chapter can for example be initialized with the
 following files.
