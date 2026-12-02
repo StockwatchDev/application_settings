@@ -7,7 +7,7 @@ import logging
 import subprocess
 import sys
 from argparse import ArgumentParser
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -552,12 +552,15 @@ def test_parameters_folderpath_from_cli_with_force_strict(
         )
 
 
-def test_force_strict_from_cli_without_class_and_path_only_warns(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    "from_cli", [config_filepath_from_cli, parameters_folderpath_from_cli]
+)
+def test_force_strict_from_cli_without_class_and_path_raises(
+    monkeypatch: pytest.MonkeyPatch, from_cli: Callable[..., ArgumentParser]
 ) -> None:
     monkeypatch.setattr(sys, "argv", ["app"])
-    config_filepath_from_cli(parser=ArgumentParser(), load=True, force_strict=True)
-    assert "nothing is loaded" in caplog.text
+    with pytest.raises(ValueError, match="force_strict cannot be applied"):
+        from_cli(parser=ArgumentParser(), load=True, force_strict=True)
 
 
 @dataclass(frozen=True)
@@ -631,6 +634,7 @@ def test_long_option_with_inner_dash(
     )
     assert StrictTypeConfig.filepath() == path.resolve()
     assert StrictTypeConfig.get().flag
+
 
 def test_reference_cannot_fill_a_strict_type(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

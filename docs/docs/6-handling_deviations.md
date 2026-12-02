@@ -158,7 +158,7 @@ It is available for config, not for settings. Keep in mind:
   `MyConfig.load(throw_if_file_not_found=True, force_strict=True)`.
 - With `config_filepath_from_cli` and `parameters_folderpath_from_cli`, the default file
   of your config class is loaded if no path is given on the command line. Without a config
-  class of your own, nothing is loaded then and a warning is logged.
+  class of your own there is nothing to load then, and a `ValueError` is raised.
 - After such a load, `set()` on a Section applies strict mode as well.
 
 ### Choose safe defaults

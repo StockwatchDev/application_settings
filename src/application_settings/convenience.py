@@ -142,6 +142,10 @@ def config_filepath_from_cli(  # pylint: disable=too-many-arguments,too-many-pos
     force_strict=True (only together with load=True) loads the config in strict mode,
     whatever the file says. If no path is given, the default file of config_class is
     then loaded.
+
+    Raises:
+        ValueError: if force_strict is True while load is False, or while neither a
+            path nor a config_class is given
     """
     helptext: str = "Path of the configuration file"
     return _parameters_filepath_from_cli(
@@ -257,11 +261,12 @@ def _parameters_filepath_from_cli(  # pylint: disable=too-many-arguments,too-man
     elif force_strict and config_class:
         # without this, a later get() would load the default file without strict mode
         if config_class == ConfigBase:
-            logger.warning(
-                "No config file given and no config class specified: nothing is loaded."
+            # not just a warning: the application would continue without strict mode
+            raise ValueError(
+                "force_strict cannot be applied: no config file is given on the command "
+                "line and no config class is specified."
             )
-        else:
-            cast(type[ConfigBase], config_class).load(force_strict=True)
+        cast(type[ConfigBase], config_class).load(force_strict=True)
     return parser
 
 
