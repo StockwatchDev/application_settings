@@ -90,7 +90,7 @@ class ApplicationSettingsContainerSectionBase(ABC):
             level = logging.WARNING if is_strict else logging.DEBUG
             new_instance._report_defaults(data, level)
             report_unknown_parameters(
-                cls, data, level, is_strict and cls.kind() == ParameterKind.CONFIG
+                cls, data, is_strict and cls.kind() == ParameterKind.CONFIG
             )
         return new_instance._set()
 
@@ -156,11 +156,10 @@ class ApplicationSettingsSection(ApplicationSettingsContainerSectionBase):
     defaults to 'application_settings.SettingsBase' but should be given an application-specific value"""
 
     strict_mode: bool = False
-    """Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when: 
+    """Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when:
     1) parameters are accessed before a file is loaded
     2) parameters are missing from the loaded file
-    3) unknown parameters are found in the loaded file; they do not make loading fail,
-    because settings are written by the application"""
+    Unknown parameters in the loaded file are logged as warnings, with and without strict mode."""
 
     @staticmethod
     def kind() -> ParameterKind:
@@ -178,14 +177,13 @@ class ApplicationConfigSection(ApplicationSettingsContainerSectionBase):
     defaults to 'application_settings.ConfigBase' but should be given an application-specific value"""
 
     strict_mode: bool = False
-    """Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when: 
+    """Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when:
     1) parameters are accessed before a file is loaded
     2) parameters are missing from the loaded file
-    3) unknown parameters are found in the loaded file
-    Moreover, in strict mode unknown parameters are logged as errors and raise an
-    UnknownParameterError, and a secret parameter whose value does not come from a reference
-    (but from a default or a literal in the file) raises a SecretsError rather than logging
-    a warning."""
+    Unknown parameters in the loaded file are logged as warnings without strict mode; in
+    strict mode they are logged as errors and raise an UnknownParameterError. Also, a secret
+    parameter whose value does not come from a reference (but from a default or a literal in
+    the file) raises a SecretsError rather than logging a warning."""
 
     dotenv_file: str = ""
     """Path of a dotenv file whose variables can be used in references like '${env:VAR_NAME}';

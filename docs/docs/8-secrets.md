@@ -166,6 +166,8 @@ By default, a warning is logged that names the parameter (never its value). In s
 error and a `SecretsError` is raised as well, which lists all such parameters; the config
 that was loaded previously, if any, is not replaced in that case. Use strict mode in production: a misconfigured deployment
 then fails at startup instead of silently running with a default or literal secret.
+An application can insist on it with `load(force_strict=True)`, see
+[secure use](./6-handling_deviations.md#secure-use).
 
 ## Setting this up on a platform
 

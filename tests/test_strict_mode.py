@@ -6,6 +6,7 @@ import importlib
 import logging
 import subprocess
 import sys
+from argparse import ArgumentParser
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -19,10 +20,13 @@ from application_settings import (
     ConfigBase,
     ConfigSectionBase,
     Secret,
+    SecretsError,
     SettingsBase,
     SettingsSectionBase,
     UnknownParameterError,
+    config_filepath_from_cli,
     dataclass,
+    parameters_folderpath_from_cli,
 )
 from application_settings.container_section_base import (
     _ALL_CONTAINER_SECTION_SINGLETONS,
@@ -184,7 +188,7 @@ def test_failed_load_keeps_previous_config(tmp_path: Path) -> None:
     assert ApplicationConfigSection.get().strict_mode
 
 
-def test_not_strict_logs_at_debug_also_after_a_strict_load(
+def test_not_strict_logs_unknown_as_warning_also_after_a_strict_load(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     _load(StrConfig, tmp_path, STRICT)
@@ -192,9 +196,9 @@ def test_not_strict_logs_at_debug_also_after_a_strict_load(
     caplog.set_level(logging.DEBUG)
     _load(StrConfig, tmp_path, "[optional]\ntypo = 1\n")
     assert [r.levelno for r in caplog.records if "optional.typo" in r.getMessage()] == [
-        logging.DEBUG
+        logging.WARNING
     ]
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len([r for r in caplog.records if r.levelno >= logging.WARNING]) == 1
 
 
 def test_defaults_are_warnings_on_first_strict_load(
@@ -445,3 +449,104 @@ def test_name_that_is_not_accepted_is_reported_as_default(
     caplog.set_level(logging.DEBUG)
     AliasKindsConfig.set({"plain": 1})
     assert "plain in the root section" in _defaulted(caplog)
+
+
+@dataclass(frozen=True)
+class ForcedConfig(ConfigBase):
+    password: Secret[str] = Secret("default")
+    application_config: ApplicationConfigSection = ApplicationConfigSection(
+        config_container_class="my.ForcedConfig"
+    )
+
+
+@pytest.mark.parametrize("flag", ["", "[application_config]\nstrict_mode = false\n"])
+def test_force_strict_overrides_the_file(tmp_path: Path, flag: str) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("typo = 1\n" + flag, encoding="utf-8")
+    StrConfig.set_filepath(path)
+    StrConfig.load()
+    with pytest.raises(UnknownParameterError, match="typo"):
+        StrConfig.load(force_strict=True)
+    assert not StrConfig.get().application_config.strict_mode  # the previous one
+    path.write_text(flag, encoding="utf-8")
+    assert StrConfig.load(force_strict=True).application_config.strict_mode
+    assert ApplicationConfigSection.get().strict_mode
+    # without the flag, the file decides again
+    assert not StrConfig.load().application_config.strict_mode
+
+
+def test_force_strict_refuses_a_default_secret_and_keeps_class_defaults(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "config.toml"
+    ForcedConfig.set_filepath(path)  # no file at all
+    with pytest.raises(SecretsError, match="password"):
+        ForcedConfig.load(force_strict=True)
+    path.write_text('password = "${env:APPSET_PASSWORD}"\n', encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("APPSET_PASSWORD", "x")
+        section = ForcedConfig.load(force_strict=True).application_config
+    assert section.strict_mode
+    assert section.config_container_class == "my.ForcedConfig"
+
+
+def test_set_filepath_with_force_strict(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("typo = 1\n", encoding="utf-8")
+    StrConfig.set_filepath(path)
+    with pytest.raises(ValueError, match="load=True"):
+        StrConfig.set_filepath(tmp_path / "other.toml", force_strict=True)
+    assert StrConfig.filepath() == path.resolve()
+    with pytest.raises(UnknownParameterError):
+        StrConfig.set_filepath(path, load=True, force_strict=True)
+    StrConfig.set_filepath(path, load=True)
+
+
+@dataclass(frozen=True)
+class CliConfig(ConfigBase):
+    n: int = 0
+
+    @classmethod
+    def default_filepath(cls) -> Path | None:
+        return Path("config.toml").resolve()
+
+
+@pytest.mark.parametrize("given_on_cli", [True, False])
+def test_config_filepath_from_cli_with_force_strict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given_on_cli: bool
+) -> None:
+    # without a path on the command line, the default file must be loaded strictly
+    CliConfig.set_filepath()
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.toml").write_text("typo = 1\n", encoding="utf-8")
+    argv = ["app", "-c", "config.toml"] if given_on_cli else ["app"]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(UnknownParameterError):
+        config_filepath_from_cli(
+            CliConfig, ArgumentParser(), load=True, force_strict=True
+        )
+    with pytest.raises(ValueError, match="load=True"):
+        config_filepath_from_cli(CliConfig, ArgumentParser(), force_strict=True)
+
+
+@pytest.mark.parametrize("given_on_cli", [True, False])
+def test_parameters_folderpath_from_cli_with_force_strict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given_on_cli: bool
+) -> None:
+    CliConfig.set_filepath()
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.toml").write_text("typo = 1\n", encoding="utf-8")
+    argv = ["app", "-p", "."] if given_on_cli else ["app"]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(UnknownParameterError):
+        parameters_folderpath_from_cli(
+            CliConfig, MySettings, ArgumentParser(), load=True, force_strict=True
+        )
+
+
+def test_force_strict_from_cli_without_class_and_path_only_warns(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["app"])
+    config_filepath_from_cli(parser=ArgumentParser(), load=True, force_strict=True)
+    assert "nothing is loaded" in caplog.text

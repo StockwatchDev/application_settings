@@ -46,9 +46,9 @@ def _find_unknown_parameters(cls: type[Any], data: dict[str, Any]) -> list[str]:
 
 
 def report_unknown_parameters(
-    cls: type[Any], data: dict[str, Any], level: int, is_fatal: bool
+    cls: type[Any], data: dict[str, Any], is_fatal: bool
 ) -> None:
-    """Log the unknown parameters in data; if is_fatal, log them as errors and raise.
+    """Log the unknown parameters in data as warnings; if is_fatal, log errors and raise.
 
     Raises:
         UnknownParameterError: if is_fatal and data has unknown parameters
@@ -56,6 +56,10 @@ def report_unknown_parameters(
     if not (paths := _find_unknown_parameters(cls, data)):
         return
     for path in paths:
-        logger.log(logging.ERROR if is_fatal else level, "Unknown parameter %s.", path)
+        logger.log(
+            logging.ERROR if is_fatal else logging.WARNING,
+            "Unknown parameter %s.",
+            path,
+        )
     if is_fatal:
         raise UnknownParameterError(f"Unknown parameter(s): {', '.join(paths)}")

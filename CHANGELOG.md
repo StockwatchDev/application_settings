@@ -13,12 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
   on limits and on settings in the chapter on usage in a library package, with an example.
 - `UnknownParameterError`, raised when a config in strict mode has unknown parameters.
+- The option `force_strict` of `load()` and `set_filepath()` of a config, and of
+  `config_filepath_from_cli()` and `parameters_folderpath_from_cli()`, to apply strict mode whatever
+  the config file says.
+- Documentation: a section on secure use in the chapter on handling deviations.
 
 ### Changed - 0.7.0
 
 - In strict mode, a config with unknown parameters or sections no longer loads: an
   `UnknownParameterError` is raised, by `load()` and by `set()` (breaking for config files with
   `strict_mode = true` that have such entries). Settings only log a warning.
+- Unknown parameters and sections are logged as warnings also without strict mode, and for settings.
+  Before, they were logged as debug messages.
 - A class with the pydantic configuration `ConfigDict(extra="allow")` no longer accepts unknown keys in a
   config in strict mode (breaking). Declare a `dict[str, Any]` parameter for free keys instead, see
   [free keys in strict mode](https://stockwatchdev.github.io/application_settings/stable/6-handling_deviations/#free-keys-in-strict-mode).

@@ -39,9 +39,10 @@ before attributes with default values.
 ### When your parameter file contains additional, unspecified attributes
 
 Entries in a parameter file that are not defined in the Container or Section classes
-are ignored and logged as a debug message. This holds at any depth, also in optional
-sections, lists, dictionaries and nested dataclasses. A key `$schema` at the root of a
-file is allowed, because editors use it.
+are ignored and logged as a warning, also without strict mode, so that a misspelled name
+does not go unnoticed. This holds at any depth, also in optional sections, lists,
+dictionaries and nested dataclasses. A key `$schema` at the root of a file is allowed,
+because editors use it.
 
 In strict mode, the difference between config and settings matters:
 
@@ -55,8 +56,8 @@ In strict mode, the difference between config and settings matters:
 
 A class with the pydantic configuration `ConfigDict(extra="allow")` does not accept
 unknown keys in a config in strict mode: loading raises an `UnknownParameterError`.
-Without strict mode, nothing is refused. Declare a dictionary parameter for keys that are
-not known in advance.
+Without strict mode, nothing is refused, but the keys are logged as warnings. Declare a
+dictionary parameter for keys that are not known in advance.
 
 Before:
 
@@ -121,6 +122,49 @@ does not refuse keys in settings.
 - The `changes` that are given to `update()` of settings are not checked.
 - The report of parameters that are initialized with their default value does not look
   into optional sections, lists or dictionaries.
+
+## Secure use
+
+By default the package is lenient: a deviation is logged and loading continues. The
+following helps an application that uses this package to be secure by default.
+
+### Force strict mode
+
+The deployer decides about `strict_mode` in the config file. If your application must not
+run leniently, turn strict mode on in the code with one of these:
+
+```python
+MyConfig.load(force_strict=True)
+MyConfig.set_filepath(path, load=True, force_strict=True)
+config_filepath_from_cli(MyConfig, load=True, force_strict=True)
+```
+
+`force_strict` can only turn strict mode on: with `False`, the default, the file decides.
+It is available for config, not for settings. Keep in mind:
+
+- It applies to that one load. Pass it again every time you reload.
+- Load explicitly at startup. The implicit load of `get()` does not force strict mode.
+- With `config_filepath_from_cli` and `parameters_folderpath_from_cli`, the default file
+  of your config class is loaded if no path is given on the command line. Without a config
+  class of your own, nothing is loaded then and a warning is logged.
+- After such a load, `set()` on a Section applies strict mode as well.
+
+### Choose safe defaults
+
+A parameter that is not in the file gets its default, also in strict mode. Hence, the
+defaults in your dataclasses are the configuration that you ship:
+
+- Let the default of a security related parameter be the safe choice, e.g.
+  `verify_certificate: bool = True`.
+- Do not give a secret a usable default. Declare it without a default, e.g.
+  `api_key: Secret[str]`, so that loading fails when the deployer provides none, and let
+  the file refer to it, see [environment variables and secrets](./8-secrets.md).
+
+### Show the warnings
+
+The package leaves the configuration of logging to the application, so its warnings are
+only visible if your application configures the `logging` module. Do that before the
+config is loaded.
 
 ## More advanced typing and validation with pydantic
 

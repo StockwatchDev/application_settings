@@ -7,6 +7,7 @@ import sys
 from argparse import ArgumentParser
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 from application_settings._private.file_operations import get_container_from_file
 from application_settings.configuring_base import ConfigBase
@@ -128,14 +129,20 @@ def _get_settings_class(
     return None
 
 
-def config_filepath_from_cli(
+def config_filepath_from_cli(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     config_class: type[ParameterContainerProtocol] = ConfigBase,
     parser: ArgumentParser = ArgumentParser(),
     short_option: str = "-c",
     long_option: str = "--config_filepath",
     load: bool = False,
+    force_strict: bool = False,
 ) -> ArgumentParser:
-    """Add a commandline option for the config file and set filepath if it is given"""
+    """Add a commandline option for the config file and set filepath if it is given
+
+    force_strict=True (only together with load=True) loads the config in strict mode,
+    whatever the file says. If no path is given, the default file of config_class is
+    then loaded.
+    """
     helptext: str = "Path of the configuration file"
     return _parameters_filepath_from_cli(
         config_class=config_class,
@@ -145,6 +152,7 @@ def config_filepath_from_cli(
         long_option=long_option,
         helptext=helptext,
         load=load,
+        force_strict=force_strict,
     )
 
 
@@ -175,10 +183,12 @@ def parameters_folderpath_from_cli(  # pylint: disable=too-many-arguments,too-ma
     short_option: str = "-p",
     long_option: str = "--parameters_folderpath",
     load: bool = False,
+    force_strict: bool = False,
 ) -> ArgumentParser:
     """Add a commandline option '--parameters_folderpath' for the common config and settings folder and set filepaths if it is given.
 
-    Default filenames will be appended to the folderpath for config and settings."""
+    Default filenames will be appended to the folderpath for config and settings.
+    force_strict applies to the config, see config_filepath_from_cli."""
     helptext: str = "Common path of the config file and settings file"
     return _parameters_filepath_from_cli(
         config_class=config_class,
@@ -188,6 +198,7 @@ def parameters_folderpath_from_cli(  # pylint: disable=too-many-arguments,too-ma
         long_option=long_option,
         helptext=helptext,
         load=load,
+        force_strict=force_strict,
     )
 
 
@@ -199,7 +210,10 @@ def _parameters_filepath_from_cli(  # pylint: disable=too-many-arguments,too-man
     long_option: str,
     helptext: str,
     load: bool,
+    force_strict: bool = False,
 ) -> ArgumentParser:
+    if force_strict and not load:
+        raise ValueError("force_strict only has an effect together with load=True")
     parser.add_argument(
         short_option,
         long_option,
@@ -224,14 +238,39 @@ def _parameters_filepath_from_cli(  # pylint: disable=too-many-arguments,too-man
             if not (settings_class := _get_settings_class(settings_classname)):
                 raise ValueError(f"Unable to import {settings_classname}")
         if config_class and settings_class:
-            config_class.set_filepath(
-                universal_cmdline_path / config_class.default_filename(), load=load
+            _set_config_filepath(
+                config_class,
+                universal_cmdline_path / config_class.default_filename(),
+                load,
+                force_strict,
             )
             settings_class.set_filepath(
                 universal_cmdline_path / settings_class.default_filename(), load=load
             )
         elif config_class:
-            config_class.set_filepath(universal_cmdline_path, load=load)
+            _set_config_filepath(
+                config_class, universal_cmdline_path, load, force_strict
+            )
         elif settings_class:
             settings_class.set_filepath(universal_cmdline_path, load=load)
+    elif force_strict and config_class:
+        # without this, a later get() would load the default file without strict mode
+        if config_class == ConfigBase:
+            logger.warning(
+                "No config file given and no config class specified: nothing is loaded."
+            )
+        else:
+            cast(type[ConfigBase], config_class).load(force_strict=True)
     return parser
+
+
+def _set_config_filepath(
+    config_class: type[ParameterContainerProtocol],
+    path: Path,
+    load: bool,
+    force_strict: bool,
+) -> None:
+    if force_strict:
+        cast(type[ConfigBase], config_class).set_filepath(path, load, force_strict)
+    else:
+        config_class.set_filepath(path, load=load)

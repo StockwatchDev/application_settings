@@ -101,10 +101,7 @@ class ParameterContainerSectionBase(ABC):
         # a class without the dataclass decorator is rejected in _set()
         if is_pydantic_dataclass(type(self)):
             report_unknown_parameters(
-                type(self),
-                data,
-                level,
-                is_strict and self.kind() == ParameterKind.CONFIG,
+                type(self), data, is_strict and self.kind() == ParameterKind.CONFIG
             )
 
     @classmethod
