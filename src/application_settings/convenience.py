@@ -214,7 +214,7 @@ def _parameters_filepath_from_cli(  # pylint: disable=too-many-arguments,too-man
 ) -> ArgumentParser:
     if force_strict and not load:
         raise ValueError("force_strict only has an effect together with load=True")
-    parser.add_argument(
+    action = parser.add_argument(
         short_option,
         long_option,
         nargs=1,
@@ -223,7 +223,8 @@ def _parameters_filepath_from_cli(  # pylint: disable=too-many-arguments,too-man
         help=helptext,
     )
     args, _ = parser.parse_known_args()
-    if cmdline_path := getattr(args, long_option[2:], None):
+    # dest differs from the option: argparse turns inner dashes into underscores
+    if cmdline_path := getattr(args, action.dest, None):
         universal_cmdline_path = Path(cmdline_path[0])
         if config_class == ConfigBase:
             config_classname = get_container_from_file(

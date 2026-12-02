@@ -21,6 +21,7 @@ from application_settings.type_notation_helper import PathOrStr
 from ._private.file_operations import FileFormat
 from ._private.file_operations import load as _do_load
 from ._private.file_operations import save as _do_save
+from ._private.file_operations_utils import deep_update
 from ._private.references import ResolutionReport, resolve_config_data
 from ._private.secret_checks import check_secrets
 
@@ -140,10 +141,15 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
             data_stored, report = resolve_config_data(data_stored, path.parent)
         # instantiate the ParameterContainer with the stored data
         new_instance = cls._build(data_stored)
+        reported = data_stored
         if force_strict:
             _turn_on_strict_mode(new_instance)
+            if data_stored:  # a forced strict_mode is not a default
+                reported = deep_update(
+                    data_stored, {"application_config": {"strict_mode": True}}
+                )
         # report before the secret check: a misspelled secret would show up as a default
-        new_instance._report_deviations(data_stored, _is_strict(new_instance))
+        new_instance._report_deviations(reported, _is_strict(new_instance))
         if cls.kind() == ParameterKind.CONFIG:
             # check before storing, so that a failure does not replace the current config
             check_secrets(new_instance, data_stored, report, _is_strict(new_instance))

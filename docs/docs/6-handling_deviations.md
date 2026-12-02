@@ -122,7 +122,9 @@ does not refuse keys in settings.
 ### Limits of the check for unknown parameters
 
 - The data is validated a second time to find unknown entries, so validators and
-  `__post_init__` run twice, also without strict mode.
+  `__post_init__` run twice, also without strict mode. If the second time fails, so that
+  unknown entries cannot be found, then this is treated as an unknown entry: a strict
+  config raises an `UnknownParameterError`, otherwise a warning is logged.
 - With a union of dataclasses, if a table has an unknown key, the message can also list
   valid keys, as seen from the members of the union that do not match. The path then
   contains the name of the member, e.g. `section.A.key`.
@@ -151,6 +153,9 @@ It is available for config, not for settings. Keep in mind:
 
 - It applies to that one load. Pass it again every time you reload.
 - Load explicitly at startup. The implicit load of `get()` does not force strict mode.
+- A file that does not exist is not refused: the defaults are used and a warning is
+  logged. If there has to be a file, use
+  `MyConfig.load(throw_if_file_not_found=True, force_strict=True)`.
 - With `config_filepath_from_cli` and `parameters_folderpath_from_cli`, the default file
   of your config class is loaded if no path is given on the command line. Without a config
   class of your own, nothing is loaded then and a warning is logged.

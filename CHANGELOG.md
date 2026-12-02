@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In strict mode, a config with unknown parameters or sections no longer loads: an
   `UnknownParameterError` is raised, by `load()` and by `set()` (breaking for config files with
-  `strict_mode = true` that have such entries). Settings only log a warning.
+  `strict_mode = true` that have such entries). Settings only log a warning. The same applies if the
+  check cannot be done, because a validator fails when it runs a second time.
 - Unknown parameters and sections are logged as warnings also without strict mode, and for settings.
   Before, they were logged as debug messages.
 - A class with the pydantic configuration `ConfigDict(extra="allow")` no longer accepts unknown keys in a
@@ -56,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Files that include each other now raise a `ValueError` instead of a `RecursionError`.
 - Paths in `__include__` are now normalised (`..` is resolved).
+- A path given with a long command line option that has an inner dash, like `--config-file`, is no
+  longer ignored.
 - `__include__` is no longer reported as an extra parameter.
 - Strict mode now applies to the first load of a file; before, the flag of the previously loaded
   parameters was used.

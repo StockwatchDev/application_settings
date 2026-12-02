@@ -565,6 +565,73 @@ class StrictTypeConfig(ConfigBase):
     flag: StrictBool = False
 
 
+_RUNS: list[None] = []
+
+
+@dataclass(frozen=True)
+class OnceSection(ConfigSectionBase):
+    n: int = 0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _only_once(cls, data: Any) -> Any:
+        _RUNS.append(None)
+        if len(_RUNS) > 1:
+            raise ValueError(VALUE)
+        return data
+
+
+@dataclass(frozen=True)
+class OnceConfig(ConfigBase):
+    once: OnceSection = OnceSection()
+
+
+@pytest.mark.parametrize("strict", [True, False])
+def test_check_that_cannot_be_done_is_reported(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, strict: bool
+) -> None:
+    """A validator that fails the second time must not hide an unknown parameter"""
+    _RUNS.clear()
+    content = "[once]\ntypo = 1\n" + (STRICT if strict else "")
+    if strict:
+        with pytest.raises(UnknownParameterError, match="fails for: once") as excinfo:
+            _load(OnceConfig, tmp_path, content)
+        assert VALUE not in str(excinfo.value)
+    else:
+        _load(OnceConfig, tmp_path, content)
+    assert "cannot be checked" in caplog.text
+    assert VALUE not in caplog.text
+
+
+@pytest.mark.parametrize("content", ["flag = true\n", "[application_config]\n"])
+def test_forced_strict_mode_is_not_reported_as_default(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, content: str
+) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text(content, encoding="utf-8")
+    StrictTypeConfig.set_filepath(path, load=True, force_strict=True)
+    assert "Parameter dotenv_file" in caplog.text
+    assert "Parameter strict_mode" not in caplog.text
+    assert StrictTypeConfig.get().application_config.strict_mode
+
+
+@pytest.mark.parametrize("force_strict", [True, False])
+def test_long_option_with_inner_dash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, force_strict: bool
+) -> None:
+    path = tmp_path / "given.toml"
+    path.write_text("flag = true\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["app", "--config-file", str(path)])
+    config_filepath_from_cli(
+        StrictTypeConfig,
+        parser=ArgumentParser(),
+        long_option="--config-file",
+        load=True,
+        force_strict=force_strict,
+    )
+    assert StrictTypeConfig.filepath() == path.resolve()
+    assert StrictTypeConfig.get().flag
+
 def test_reference_cannot_fill_a_strict_type(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
