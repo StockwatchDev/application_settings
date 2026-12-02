@@ -85,6 +85,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   emptied first, so a failure left it empty or half written.
   If replacing the file fails with a `PermissionError`, as happens on Windows when e.g. a virus scanner
   holds the file for a moment, it is retried for about 150 ms before the error is raised.
+  Because the file is replaced, saving now needs write access to its folder (breaking), and access
+  control lists and hard links of the file are not kept. Owner and group are kept where permitted,
+  otherwise a warning is logged.
 - Saving writes UTF-8 on every platform; before, a toml file with a non-ASCII character could fail to
   save on Windows.
 - Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in

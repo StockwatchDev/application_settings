@@ -31,6 +31,14 @@ If saving fails, then the file keeps its old content. A read-only file is not re
 saving it raises a `PermissionError`. JSON is saved with an indent of 2 and with
 non-ASCII characters as they are, so that the file is easy to read.
 
+Because the file is replaced rather than overwritten:
+
+- saving needs write access to the folder of the file;
+- on Linux and macOS, the permissions are kept, and the owner and group as far as the
+  user who saves is permitted to set them; if not, a warning is logged;
+- access control lists and other extended attributes of the file are not kept;
+- other hard links to the file keep the old content.
+
 The examples introduced in the previous chapter can for example be initialized with the
 following files.
 

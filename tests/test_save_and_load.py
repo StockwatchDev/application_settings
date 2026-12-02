@@ -6,6 +6,7 @@ import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -201,3 +202,32 @@ def test_a_read_only_file_is_not_saved(
         assert list(tmp_path.iterdir()) == [path]
     finally:
         path.chmod(0o644)  # such that windows can remove it
+
+
+@pytest.mark.parametrize("permitted", [True, False])
+@FORMATS
+def test_a_save_keeps_owner_and_group_if_permitted(
+    tmp_path: Path,
+    suffix: str,
+    saver: Saver,
+    loader: Loader,
+    permitted: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    path = _saved_file(tmp_path, suffix, saver)
+    status = path.stat()
+    calls: list[dict[str, int]] = []
+
+    def chown(_: Path, **kwargs: int) -> None:
+        calls.append(kwargs)
+        if not permitted:
+            raise PermissionError("not permitted")
+
+    # simulated: windows has no chown, and giving away a file needs root
+    monkeypatch.setattr(f"{UTILS}.sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(f"{UTILS}.shutil.chown", chown)
+    saver(path, {"port": 2})
+    assert calls == [{"user": status.st_uid}, {"group": status.st_gid}]
+    assert ("changes its owner and group" in caplog.text) is not permitted
+    assert loader(path)["port"] == 2
