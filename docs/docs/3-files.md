@@ -265,7 +265,8 @@ The file inclusion mechanism has been kept simple; the following rules apply:
 - The value can be either a single path string or an array of path strings. Anything
   else, like a number or an empty string, raises a `ValueError`.
 - A path is relative to the folder of the file that includes it; an absolute path is
-  allowed as well.
+  allowed as well. If a file is included through a symlink, then the name and the folder
+  of the link count, not those of its target.
 - Formats can be mixed: a toml file can include a json file and vice versa.
 - The value of `__include__` must be a literal path: it cannot hold a
   [reference](./8-secrets.md) like `${env:NAME}`, because files are included before

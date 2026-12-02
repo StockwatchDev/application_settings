@@ -157,6 +157,8 @@ def _load_with_includes(
     chain: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
     """Load a file and, recursively, the files it includes; chain holds the files being loaded."""
+    # the target of a symlink only serves to recognise a file: extension and folder are
+    # those of the link
     chain = (*chain, path.resolve())
     if chain[-1] in chain[:-1]:
         raise ValueError(
@@ -176,7 +178,10 @@ def _load_with_includes(
             included_file_path = Path(included_file)
             if not included_file_path.is_absolute():
                 included_file_path = path.parents[0] / included_file_path
-            included_file_path = included_file_path.resolve()
+            # resolve the folder only: this removes '..', and a symlink keeps its name
+            included_file_path = (
+                included_file_path.parent.resolve() / included_file_path.name
+            )
             if _check_filepath(
                 included_file_path,
                 throw_if_invalid_path=throw_if_file_not_found,

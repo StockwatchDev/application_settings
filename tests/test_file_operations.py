@@ -195,3 +195,25 @@ def test_load_with_includes_invalid_path(
         _load_with_includes(
             mock_path, True, Mock(return_value={"__include__": "invalid_path"})
         )
+
+
+def test_include_through_a_symlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The link counts, not its target, as with a store of files named after their content"""
+    target = tmp_path / "store" / "0a1b2c"
+    link = tmp_path / "extra.toml"
+    (tmp_path / "config.toml").write_text(
+        '__include__ = "extra.toml"\n', encoding="utf-8"
+    )
+    link.write_text('__include__ = "next.toml"\nfirst = 1\n', encoding="utf-8")
+    (tmp_path / "next.toml").write_text("second = 2\n", encoding="utf-8")
+    resolve = Path.resolve
+
+    # not a real symlink: creating one needs privileges on Windows
+    def resolve_link(path: Path, strict: bool = False) -> Path:
+        return target if path.name == link.name else resolve(path, strict)
+
+    monkeypatch.setattr(Path, "resolve", resolve_link)
+    data = load(ParameterKind.CONFIG, tmp_path / "config.toml", True)
+    assert data == {"first": 1, "second": 2}
