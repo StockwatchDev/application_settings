@@ -17,6 +17,8 @@ from application_settings import (
     parameters_folderpath_from_cli,
     settings_filepath_from_cli,
 )
+from application_settings._private.json_file_operations import load_json, save_json
+from application_settings._private.toml_file_operations import load_toml, save_toml
 
 
 @dataclass(frozen=True)
@@ -319,3 +321,103 @@ def test_update_still_validates(tmp_path: Path, changes: dict[str, Any]) -> None
     _merge_settings(tmp_path)
     with pytest.raises(ValidationError):
         MergeSettings.update(changes)
+
+
+@dataclass(frozen=True, config=ConfigDict(validate_by_name=True))
+class ByNameSection(SettingsSectionBase):
+    user_name: str = Field(default="default", alias="userName")
+
+
+@dataclass(frozen=True)
+class SavedSettings(SettingsBase):
+    aliased: AliasedSection = Field(default=AliasedSection(), alias="aliasedSection")
+    items: list[AliasedSection] = Field(default_factory=list)
+    by_key: dict[str, AliasedSection] = Field(default_factory=dict)
+    by_name: ByNameSection = ByNameSection()
+
+
+@pytest.mark.parametrize("filename", ["settings.json", "settings.toml"])
+def test_aliased_settings_survive_a_reload(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, filename: str
+) -> None:
+    SavedSettings.set_filepath(tmp_path / filename)
+    aliased = {"userName": "alice", "other": "bob", "a": {"b": 7}}
+    SavedSettings.set({"aliasedSection": aliased, "items": [aliased]})
+    saved = SavedSettings.update(
+        {"by_key": {"k": aliased}, "by_name": {"user_name": "carol"}}
+    )
+    caplog.clear()
+    assert SavedSettings.load() == saved
+    assert saved.aliased.deep == 7
+    assert "Unknown parameter" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "content",
+    ['{"by_name": {"userName": "old"}}', '{"aliasedSection": {"other": "old"}}'],
+)
+def test_update_wins_from_a_key_that_is_in_the_file(
+    tmp_path: Path, content: str
+) -> None:
+    """The file keeps its keys; what is saved has to take precedence over them"""
+    path = tmp_path / "settings.json"
+    path.write_text(content, encoding="utf-8")
+    SavedSettings.set_filepath(path, load=True)
+    saved = SavedSettings.update(
+        {"by_name": {"user_name": "new"}, "aliased": {"other_name": "new"}}
+    )
+    assert SavedSettings.load() == saved
+
+
+@dataclass(frozen=True, config=ConfigDict(validate_by_name=True))
+class ByNameParent(SettingsSectionBase):
+    child_section: ByNameSection = Field(default=ByNameSection(), alias="childSection")
+
+
+@dataclass(frozen=True, config=ConfigDict(validate_by_name=True))
+class ByNameSettings(SettingsBase):
+    parent_section: ByNameParent = Field(default=ByNameParent(), alias="parentSection")
+    by_key: dict[str, ByNameSection] = Field(default_factory=dict)
+
+
+@pytest.mark.parametrize("filename", ["settings.json", "settings.toml"])
+def test_save_removes_field_names_next_to_aliases(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, filename: str
+) -> None:
+    path = tmp_path / filename
+    loader, saver = (
+        (load_json, save_json) if path.suffix == ".json" else (load_toml, save_toml)
+    )
+    child = {"user_name": "alice", "unknown": 1}
+    saver(path, {"parent_section": {"child_section": child}, "by_key": {"k": child}})
+    ByNameSettings.set_filepath(path, load=True)
+    saved = ByNameSettings.update({})
+    content = loader(path)
+    # what is not known, e.g. from a newer version of the application, is kept
+    expected = {"userName": "alice", "unknown": 1}
+    assert content["parentSection"] == {"childSection": expected}
+    assert content["by_key"] == {"k": expected}
+    assert "parent_section" not in content
+    caplog.clear()
+    assert ByNameSettings.load() == saved
+    assert "user_name" not in caplog.text
+
+
+def test_save_removes_a_field_name_that_is_not_read(tmp_path: Path) -> None:
+    """The alias takes precedence; the value under the name must not come back"""
+    path = tmp_path / "settings.json"
+    save_json(
+        path,
+        {
+            "by_key": {"k": {"userName": "alias", "user_name": "name"}},
+            "parent_section": {"childSection": {"userName": "not read"}},
+            "parentSection": {},
+        },
+    )
+    ByNameSettings.set_filepath(path, load=True)
+    saved = ByNameSettings.update({})
+    content = load_json(path)
+    assert content["by_key"] == {"k": {"userName": "alias"}}
+    assert content["parentSection"] == {"childSection": {"userName": "default"}}
+    assert "parent_section" not in content
+    assert ByNameSettings.load() == saved

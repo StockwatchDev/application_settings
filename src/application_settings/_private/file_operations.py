@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from pathvalidate import is_valid_filepath
 
+from application_settings._private.field_keys import Rename
 from application_settings._private.file_operations_utils import deep_update
 from application_settings._private.json_file_operations import load_json, save_json
 from application_settings._private.toml_file_operations import load_toml, save_toml
@@ -125,7 +126,7 @@ def load(
     return {}
 
 
-def save(path: Path, data: dict[str, Any]) -> None:
+def save(path: Path, data: dict[str, Any], renames: list[Rename] | None = None) -> None:
     """Save data to the file given in path; log error or throw if not possible"""
     if _check_filepath(
         path,
@@ -134,7 +135,7 @@ def save(path: Path, data: dict[str, Any]) -> None:
         create_file_if_not_found=True,
     ):
         if saver := _get_saver(path=path):
-            return saver(path, data)
+            return saver(path, data, renames)
     return None
 
 
@@ -218,7 +219,7 @@ def _included_files(data: dict[str, Any]) -> list[str]:
     return cast(list[str], paths)
 
 
-def _get_saver(path: Path) -> Callable[[Path, dict[str, Any]], None] | None:
+def _get_saver(path: Path) -> Callable[..., None] | None:
     """Return the loader to be used for the file extension ext and the kind (Config or Settings)"""
     # TODO: enable with_includes for all kinds
     ext = path.suffix[1:].lower()

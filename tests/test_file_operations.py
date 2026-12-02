@@ -134,7 +134,9 @@ def test_load_with_includes(
 def test_save(mock_get_saver: Mock, mock_check_filepath: Mock, mock_path: Path) -> None:
     """Test `save` writes data to a file."""
     save(mock_path, {"key": "value"})
-    mock_get_saver.return_value.assert_called_once_with(mock_path, {"key": "value"})
+    mock_get_saver.return_value.assert_called_once_with(
+        mock_path, {"key": "value"}, None
+    )
 
 
 def test_get_loader_json(mock_path: Path) -> None:

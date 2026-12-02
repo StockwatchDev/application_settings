@@ -5,9 +5,10 @@ from abc import ABC, abstractmethod
 from dataclasses import fields
 from typing import Any, Self, cast
 
-from pydantic import AliasChoices, AliasPath, ValidationError
+from pydantic import AliasPath, ValidationError
 from pydantic.dataclasses import is_pydantic_dataclass
 
+from application_settings._private.field_keys import input_keys
 from application_settings._private.secret_checks import (
     forbid_secrets,
     redact_validation_error,
@@ -197,20 +198,7 @@ class ParameterContainerSectionBase(ABC):
 
 def _find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
     """Whether data has a value for the field name of the pydantic dataclass cls, and that value."""
-    alias = cls.__pydantic_fields__[name].validation_alias
-    keys: list[str | AliasPath] = []
-    if isinstance(alias, AliasChoices):
-        keys.extend(alias.choices)
-    elif alias is not None:
-        keys.append(alias)
-    config = getattr(cls, "__pydantic_config__", {})
-    if (
-        alias is None
-        or config.get("validate_by_name")
-        or config.get("populate_by_name")
-    ):
-        keys.append(name)
-    for key in keys:
+    for key in input_keys(cls, name):
         value: Any = data
         try:
             for part in key.path if isinstance(key, AliasPath) else [key]:

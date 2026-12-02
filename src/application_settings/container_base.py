@@ -18,6 +18,7 @@ from application_settings.parametrization import (
 )
 from application_settings.type_notation_helper import PathOrStr
 
+from ._private.field_keys import Rename, key_by_input_keys
 from ._private.file_operations import FileFormat
 from ._private.file_operations import load as _do_load
 from ._private.file_operations import save as _do_save
@@ -174,7 +175,9 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
             path.parent.mkdir(parents=True, exist_ok=True)
             # in self._set(), which normally is always executed, we ensured that
             # self is a dataclass instance
-            _do_save(path, asdict(self))  # type: ignore[call-overload]
+            data = asdict(self)  # type: ignore[call-overload]
+            renames: list[Rename] = []
+            _do_save(path, key_by_input_keys(self, data, renames), renames)
         else:
             # This situation can occur if no valid path was given as an argument, and
             # the default path is set to None.

@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 from typing import Any, cast
 
+from application_settings._private.field_keys import Rename, rename_keys
 from application_settings._private.file_operations_utils import (
     deep_update,
     write_atomically,
@@ -23,8 +24,11 @@ def load_json(path: Path) -> dict[str, Any]:
     return {}
 
 
-def save_json(path: Path, data: dict[str, Any]) -> None:
+def save_json(
+    path: Path, data: dict[str, Any], renames: list[Rename] | None = None
+) -> None:
     """Update the json file given by path with the data"""
     old_data = load_json(path)
+    rename_keys(old_data, renames or [])
     updated_data = deep_update(old_data, data)
     write_atomically(path, json.dumps(updated_data, indent=2, ensure_ascii=False))
