@@ -21,6 +21,13 @@ field2 = "22"
 The `int` specified for `field1` will be coerced into a `float` value of `4.0`.
 The `str` specified for `field2` will be coerced into an `int` value of `22`.
 
+`strict_mode` does not change this: it is not the
+[strict mode of pydantic](https://docs.pydantic.dev/latest/concepts/strict_mode/). To
+refuse coercion for a parameter, declare it with a pydantic strict type, such as
+`StrictBool` or `StrictInt`. Such a parameter cannot be filled from a
+[reference](./8-secrets.md#references), unless its type is text, because a reference
+always delivers a string.
+
 ### When your parameter file does not contain all specified attributes
 
 If your Config or Settings has one of more sections with one or more attributes that do
@@ -159,6 +166,9 @@ defaults in your dataclasses are the configuration that you ship:
 - Do not give a secret a usable default. Declare it without a default, e.g.
   `api_key: Secret[str]`, so that loading fails when the deployer provides none, and let
   the file refer to it, see [environment variables and secrets](./8-secrets.md).
+- Strict mode still converts values, e.g. `"no"` into `False`. Where that is not
+  acceptable, use a
+  [pydantic strict type](#when-your-parameter-file-does-not-adhere-to-the-specified-types).
 
 ### Show the warnings
 

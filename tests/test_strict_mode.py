@@ -12,7 +12,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import AliasChoices, AliasPath, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasChoices,
+    AliasPath,
+    ConfigDict,
+    Field,
+    StrictBool,
+    ValidationError,
+    model_validator,
+)
 
 from application_settings import (
     ApplicationConfigSection,
@@ -550,3 +558,17 @@ def test_force_strict_from_cli_without_class_and_path_only_warns(
     monkeypatch.setattr(sys, "argv", ["app"])
     config_filepath_from_cli(parser=ArgumentParser(), load=True, force_strict=True)
     assert "nothing is loaded" in caplog.text
+
+
+@dataclass(frozen=True)
+class StrictTypeConfig(ConfigBase):
+    flag: StrictBool = False
+
+
+def test_reference_cannot_fill_a_strict_type(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The limit that the documentation states"""
+    monkeypatch.setenv("MY_FLAG", "true")
+    with pytest.raises(ValidationError, match="flag"):
+        _load(StrictTypeConfig, tmp_path, 'flag = "${env:MY_FLAG}"\n')

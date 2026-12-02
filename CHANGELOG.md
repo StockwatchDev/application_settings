@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The option `force_strict` of `load()` and `set_filepath()` of a config, and of
   `config_filepath_from_cli()` and `parameters_folderpath_from_cli()`, to apply strict mode whatever
   the config file says.
-- Documentation: a section on secure use in the chapter on handling deviations.
+- Documentation: a section on secure use in the chapter on handling deviations; a chapter with an
+  overview of the configuration options of the package.
 
 ### Changed - 0.7.0
 
