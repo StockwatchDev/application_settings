@@ -3,7 +3,7 @@
 # pylint: disable=consider-alternative-union-syntax
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal
 
 import pytest
 from pydantic import AliasChoices, AliasPath, ConfigDict, Field
@@ -458,3 +458,52 @@ def test_update_does_not_warn_about_known_parameters(
     caplog.clear()
     MergeSettings.update(changes)
     assert "Unknown parameter" not in caplog.text
+
+
+@dataclass(frozen=True)
+class Tcp:
+    kind: Literal["tcp"] = "tcp"
+    host: str = "localhost"
+    port: int = 1
+
+
+@dataclass(frozen=True)
+class Serial:
+    kind: Literal["serial"] = "serial"
+    dev: str = ""
+
+
+@dataclass(frozen=True)
+class UnionSettings(SettingsBase):
+    plain: Tcp | Serial = Tcp()
+    tagged: Annotated[Tcp | Serial, Field(discriminator="kind")] = Tcp()
+    by_name: dict[str, Tcp | Serial] = Field(default_factory=lambda: {"a": Tcp()})
+
+
+@pytest.mark.parametrize(
+    "change", [{"kind": "serial", "dev": "x"}, {"dev": "x"}, {"kind": "serial"}]
+)
+def test_update_switches_to_another_member_of_a_union(
+    tmp_path: Path, change: dict[str, Any]
+) -> None:
+    UnionSettings.set_filepath(tmp_path / "settings.json")
+    UnionSettings.set({})
+    new = UnionSettings.update(
+        {
+            "plain": change,
+            "tagged": {"kind": "serial"} | change,
+            "by_name": {"a": change},
+        }
+    )
+    expected = Serial(dev=change.get("dev", ""))
+    assert new.plain == new.tagged == new.by_name["a"] == expected
+    assert UnionSettings.load() == new
+
+
+def test_update_within_a_member_of_a_union(tmp_path: Path) -> None:
+    UnionSettings.set_filepath(tmp_path / "settings.json")
+    UnionSettings.set({"plain": {"host": "h"}})
+    assert UnionSettings.update({"plain": {"port": 2}}).plain == Tcp(host="h", port=2)
+    assert UnionSettings.update({"plain": {"typo": 1}}).plain == Tcp(host="h", port=2)
+    with pytest.raises(ValidationError):
+        UnionSettings.update({"plain": {"port": "no number"}})

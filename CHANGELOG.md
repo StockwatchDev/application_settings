@@ -49,7 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `update()` now merges sections: parameters that are not in `changes` keep their current value. Before,
   a section in `changes` replaced the whole section, and the parameters left out were reset to their
   defaults (breaking for code that relied on that). A parameter whose value is a dictionary is merged
-  in the same way.
+  in the same way. For a parameter with a union of dataclasses as type, `changes` can switch to another
+  member, for instance with another value of the discriminator or with keys that only that member
+  defines. The new member then gets only what is in `changes`, completed with its defaults.
 - Files are read as UTF-8. Before, the default encoding of the platform was used, which on Windows is
   not UTF-8 (breaking for a file in another encoding with non-ASCII characters; JSON saved by earlier
   versions is not affected, because it escaped those characters).
