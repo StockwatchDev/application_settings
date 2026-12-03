@@ -507,3 +507,9 @@ def test_update_within_a_member_of_a_union(tmp_path: Path) -> None:
     assert UnionSettings.update({"plain": {"typo": 1}}).plain == Tcp(host="h", port=2)
     with pytest.raises(ValidationError):
         UnionSettings.update({"plain": {"port": "no number"}})
+
+
+def test_save_json_with_a_lone_surrogate(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    save_json(path, {"name": "a\udcff", "other": "\u00e9"})
+    assert load_json(path) == {"name": "a\udcff", "other": "\u00e9"}

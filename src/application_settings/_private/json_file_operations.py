@@ -31,4 +31,10 @@ def save_json(
     old_data = load_json(path)
     rename_keys(old_data, renames or [])
     updated_data = deep_update(old_data, data)
-    write_atomically(path, json.dumps(updated_data, indent=2, ensure_ascii=False))
+    text = json.dumps(updated_data, indent=2, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        # a lone surrogate, as in a file name that is not UTF-8, can only be escaped
+        text = json.dumps(updated_data, indent=2)
+    write_atomically(path, text)

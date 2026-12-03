@@ -55,7 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files are read as UTF-8. Before, the default encoding of the platform was used, which on Windows is
   not UTF-8 (breaking for a file in another encoding with non-ASCII characters; JSON saved by earlier
   versions is not affected, because it escaped those characters).
-- JSON is saved with an indent of 2 and with non-ASCII characters as they are.
+- JSON is saved with an indent of 2 and with non-ASCII characters as they are. They are escaped if a
+  string cannot be encoded as UTF-8, such as a file name with a lone surrogate.
 
 ### Fixed - 0.7.0
 
