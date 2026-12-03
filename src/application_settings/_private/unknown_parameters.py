@@ -5,7 +5,7 @@ from collections.abc import Container
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
-from pydantic_core import ArgsKwargs
+from pydantic_core import ArgsKwargs, ErrorDetails
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,55 @@ def copy_tables(value: Any) -> Any:
     if isinstance(value, list):
         return [copy_tables(item) for item in value]
     return value
+
+
+def _contains(node: Any, key: int | str) -> bool:
+    """Whether key is a key of the table, or an index of the array, node."""
+    if isinstance(node, dict):
+        return key in node
+    return isinstance(node, list | tuple) and isinstance(key, int) and key < len(node)
+
+
+def _unknown_first(errors: list[ErrorDetails]) -> tuple[bool, bool, int]:
+    """Sort key for the errors of the members of a union: the best match comes first."""
+    unknown = sum(item["type"] in _UNKNOWN_ERROR_TYPES for item in errors)
+    # a member without unknown keys must not hide those of the others
+    return not unknown, unknown < len(errors), unknown
+
+
+def _of_best_members(
+    errors: list[ErrorDetails], node: Any, depth: int = 0
+) -> list[ErrorDetails]:
+    """Drop the errors of the union members that match node, found at depth, less well.
+
+    Every member of a union reports its errors, so a key that is valid for one member is
+    unknown to another. The location of such an error has the name of the member, which
+    is not a key in the data, followed by the location within the same table.
+    """
+    kept: list[ErrorDetails] = []
+    groups: dict[int | str, list[ErrorDetails]] = {}
+    for item in errors:
+        if len(item["loc"]) > depth:
+            groups.setdefault(item["loc"][depth], []).append(item)
+        else:
+            kept.append(item)
+    members: list[list[ErrorDetails]] = []
+    for part, group in groups.items():
+        if _contains(node, part):
+            kept += _of_best_members(group, node[part], depth + 1)
+        elif any(
+            len(item["loc"]) > depth + 1 and _contains(node, item["loc"][depth + 1])
+            for item in group
+        ):
+            members.append(_of_best_members(group, node, depth + 1))
+        else:
+            kept += group
+    if members:
+        # shortcut: the member with the fewest unknown keys, which need not be the one
+        # that pydantic takes with union_mode="left_to_right"; only the names differ
+        best = min(members, key=_unknown_first)  # in one line mypy infers a wrong type
+        kept += best
+    return kept
 
 
 def _find_unknown_parameters(
@@ -48,9 +97,10 @@ def _find_unknown_parameters(
     except ValidationError as error:
         unknown: list[str] = []
         failed: list[str] = []
-        for item in error.errors(
+        errors = error.errors(
             include_input=False, include_url=False, include_context=False
-        ):
+        )
+        for item in _of_best_members(errors, data):
             path = ".".join(str(part) for part in (*parent, *item["loc"]))
             if item["type"] not in _UNKNOWN_ERROR_TYPES:
                 failed.append(path or "the root")

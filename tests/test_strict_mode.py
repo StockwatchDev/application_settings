@@ -688,3 +688,40 @@ def test_subclass_of_application_settings_section_counts_for_a_section(
     assert ApplicationSettingsSection.get().strict_mode
     UiSection.set({"typo": 1})
     assert "initialized with default value" in caplog.text
+
+
+@dataclass(frozen=True)
+class UnionMemberA:
+    a: int = 0
+
+
+@dataclass(frozen=True)
+class UnionMemberB:
+    required: int
+    b: int = 0
+
+
+@dataclass(frozen=True)
+class UnionConfig(ConfigBase):
+    one: UnionMemberA | UnionMemberB | str = ""
+    items: list[UnionMemberA | UnionMemberB] = dataclasses.field(default_factory=list)
+    nested: list[UnionMemberA] | UnionMemberA = dataclasses.field(default_factory=list)
+
+
+@pytest.mark.parametrize(
+    "data, paths",
+    [
+        ({"one": {"a": 1, "zz": 2}}, "one.UnionMemberA.zz"),
+        ({"one": {"required": 1, "zz": 2}}, "one.UnionMemberB.zz"),
+        ({"items": [{"a": 1, "zz": 2}]}, "items.0.UnionMemberA.zz"),
+        ({"nested": [{"zz": 2}]}, "nested.list[UnionMemberA].0.zz"),
+        # as good a match for both: pydantic takes the first one
+        ({"items": [{"a": 1, "required": 1}]}, "items.0.UnionMemberA.required"),
+    ],
+)
+def test_union_does_not_report_valid_keys_as_unknown(
+    data: dict[str, Any], paths: str
+) -> None:
+    with pytest.raises(UnknownParameterError) as error:
+        UnionConfig.set({"application_config": {"strict_mode": True}} | data)
+    assert str(error.value) == f"Unknown parameter(s): {paths}"

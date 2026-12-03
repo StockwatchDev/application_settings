@@ -127,9 +127,9 @@ does not refuse keys in settings.
   `__post_init__` run twice, also without strict mode. If the second time fails, so that
   unknown entries cannot be found, then this is treated as an unknown entry: a strict
   config raises an `UnknownParameterError`, otherwise a warning is logged.
-- With a union of dataclasses, if a table has an unknown key, the message can also list
-  valid keys, as seen from the members of the union that do not match. The path then
-  contains the name of the member, e.g. `section.A.key`.
+- With a union of dataclasses, the unknown keys of a table are those of the member that
+  matches best, which is the one with the fewest unknown keys. The path contains the name
+  of that member, e.g. `section.A.key`.
 - The report of parameters that are initialized with their default value does not look
   into optional sections, lists or dictionaries.
 
