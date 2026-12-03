@@ -2,14 +2,18 @@
 
 import logging
 from abc import ABC, abstractmethod
-from dataclasses import asdict, replace
+from copy import copy
+from dataclasses import asdict
 from pathlib import Path
 from re import sub
 from typing import Any, Self, cast
 
 from pathvalidate import is_valid_filepath
 
-from application_settings.container_section_base import ParameterContainerSectionBase
+from application_settings.container_section_base import (
+    ParameterContainerSectionBase,
+    find_value,
+)
 from application_settings.parameter_kind import ParameterKind
 from application_settings.parametrization import (
     ApplicationConfigSection,
@@ -18,13 +22,13 @@ from application_settings.parametrization import (
 )
 from application_settings.type_notation_helper import PathOrStr
 
-from ._private.field_keys import Rename, key_by_input_keys
+from ._private.field_keys import Rename, key_by_input_keys, key_to_write
 from ._private.file_operations import FileFormat
 from ._private.file_operations import load as _do_load
 from ._private.file_operations import save as _do_save
-from ._private.file_operations_utils import deep_update
 from ._private.references import ResolutionReport, resolve_config_data
 from ._private.secret_checks import check_secrets
+from ._private.unknown_parameters import copy_tables
 
 logger = logging.getLogger(__name__)
 
@@ -146,9 +150,7 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
         if force_strict:
             _turn_on_strict_mode(new_instance)
             if data_stored:  # a forced strict_mode is not a default
-                reported = deep_update(
-                    data_stored, {"application_config": {"strict_mode": True}}
-                )
+                reported = _with_strict_mode(new_instance, data_stored)
         # report before the secret check: a misspelled secret would show up as a default
         new_instance._report_deviations(reported, _is_strict(new_instance))
         if cls.kind() == ParameterKind.CONFIG:
@@ -203,9 +205,37 @@ def _is_strict(container: ParameterContainerBase) -> bool:
 
 def _turn_on_strict_mode(config: ParameterContainerBase) -> None:
     """Turn on strict mode in a new config instance that has not been stored yet."""
-    section = cast(ApplicationConfigSection, getattr(config, "application_config"))
-    # changing the data instead would lose the defaults that the class gives the section
-    object.__setattr__(config, "application_config", replace(section, strict_mode=True))
+    # changing the data instead would lose the defaults that the class gives the section;
+    # a copy, because dataclasses.replace() loses the values of fields that have an alias
+    section = copy(
+        cast(ApplicationConfigSection, getattr(config, "application_config"))
+    )
+    object.__setattr__(section, "strict_mode", True)
+    object.__setattr__(config, "application_config", section)
+
+
+def _with_strict_mode(
+    config: ParameterContainerBase, data: dict[str, Any]
+) -> dict[str, Any]:
+    """Return a copy of data that has a value for strict_mode, under a key that is read."""
+    result: dict[str, Any] = copy_tables(data)
+    table = _setdefault_field(result, type(config), "application_config", {})
+    section = getattr(config, "application_config")
+    _setdefault_field(table, type(section), "strict_mode", True)
+    return result
+
+
+def _setdefault_field(
+    table: dict[str, Any], cls: type[Any], name: str, default: Any
+) -> Any:
+    """Like table.setdefault(), for field name of cls, whatever key it is read from."""
+    found, value = find_value(cls, name, table)
+    if found:
+        return value
+    *parents, key = key_to_write(cls, name)
+    for part in parents:
+        table = table.setdefault(part, {})
+    return table.setdefault(key, default)
 
 
 _ALL_PATHS: dict[int, Path | None] = {}

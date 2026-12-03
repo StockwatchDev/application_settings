@@ -37,7 +37,7 @@ def key_by_input_keys(
     """
     if is_dataclass(instance) and not isinstance(instance, type):
         cls = type(instance)
-        keys = {fld.name: _key_to_write(cls, fld.name) for fld in fields(instance)}
+        keys = {fld.name: key_to_write(cls, fld.name) for fld in fields(instance)}
         used = {key[0] for key in keys.values()}  # a name can be the key of another one
         result: dict[str, Any] = {}
         for name, written in keys.items():
@@ -92,7 +92,7 @@ def _get_table(data: Any, path: tuple[str, ...]) -> Any:
     return data
 
 
-def _key_to_write(cls: type[Any], name: str) -> list[str]:
+def key_to_write(cls: type[Any], name: str) -> list[str]:
     """The path of the first key that validation reads and that can be written."""
     # the first one: a key of lower precedence would lose from one that is in the file
     for key in input_keys(cls, name):

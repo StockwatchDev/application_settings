@@ -498,6 +498,40 @@ def test_force_strict_refuses_a_default_secret_and_keeps_class_defaults(
     assert section.config_container_class == "my.ForcedConfig"
 
 
+@dataclass(
+    frozen=True, config=ConfigDict(alias_generator=str.upper, validate_by_name=True)
+)
+class UpperConfigSection(ApplicationConfigSection):
+    my_opt: str = "default"
+
+
+@dataclass(frozen=True)
+class UpperSectionConfig(ConfigBase):
+    application_config: UpperConfigSection = Field(
+        default=UpperConfigSection(), alias="app"
+    )
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '[app]\nMY_OPT = "file"\n',
+        '[app]\nMY_OPT = "file"\nSTRICT_MODE = false\n',
+        '[app]\nMY_OPT = "file"\nstrict_mode = false\n',
+    ],
+)
+def test_force_strict_with_aliases_in_the_section(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, content: str
+) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text(content, encoding="utf-8")
+    UpperSectionConfig.set_filepath(path, load=True, force_strict=True)
+    section = UpperSectionConfig.get().application_config
+    assert section.strict_mode
+    assert section.my_opt == "file"
+    assert "nknown" not in caplog.text
+
+
 def test_set_filepath_with_force_strict(tmp_path: Path) -> None:
     path = tmp_path / "config.toml"
     path.write_text("typo = 1\n", encoding="utf-8")

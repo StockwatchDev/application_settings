@@ -169,7 +169,7 @@ class ParameterContainerSectionBase(ABC):
             given = {
                 name: value
                 for name in field_names
-                for found, value in (_find_value(type(self), name, data),)
+                for found, value in (find_value(type(self), name, data),)
                 if found
             }
             # uninitialized fields are found by removing from field_names the subsection_names
@@ -196,7 +196,7 @@ class ParameterContainerSectionBase(ABC):
         return self
 
 
-def _find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
+def find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
     """Whether data has a value for the field name of the pydantic dataclass cls, and that value."""
     for key in input_keys(cls, name):
         value: Any = data
