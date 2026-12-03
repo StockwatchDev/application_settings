@@ -10,6 +10,7 @@ from typing import Any, Self, cast
 from attributes_doc import attributes_doc
 from pydantic.dataclasses import dataclass, is_pydantic_dataclass
 
+from application_settings._private.field_keys import find_value
 from application_settings._private.unknown_parameters import report_unknown_parameters
 from application_settings.parameter_kind import ParameterKind, ParameterKindStr
 from application_settings.protocols import ParameterContainerSectionProtocol
@@ -139,9 +140,9 @@ class ApplicationSettingsContainerSectionBase(ABC):
             # get the names of all fields
             field_names = {fld.name for fld in fields(self)}  # type: ignore[arg-type]
             # there are no subsections here
-            # uninitialized fields are found by removing from field_names
-            # the fields that are set in data
-            for uninitialized_field in field_names - set(data.keys()):
+            # the fields for which data has no value, whatever key it is read from
+            given = {n for n in field_names if find_value(type(self), n, data)[0]}
+            for uninitialized_field in field_names - given:
                 logger.log(
                     level,
                     "Parameter %s%s initialized with default value.",

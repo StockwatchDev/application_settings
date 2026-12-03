@@ -5,10 +5,10 @@ from abc import ABC, abstractmethod
 from dataclasses import fields
 from typing import Any, Self, cast
 
-from pydantic import AliasPath, ValidationError
+from pydantic import ValidationError
 from pydantic.dataclasses import is_pydantic_dataclass
 
-from application_settings._private.field_keys import input_keys
+from application_settings._private.field_keys import find_value
 from application_settings._private.secret_checks import (
     forbid_secrets,
     redact_validation_error,
@@ -194,19 +194,6 @@ class ParameterContainerSectionBase(ABC):
                         sub_data, level, f"{prefix}{subsec_name}"
                     )
         return self
-
-
-def find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
-    """Whether data has a value for the field name of the pydantic dataclass cls, and that value."""
-    for key in input_keys(cls, name):
-        value: Any = data
-        try:
-            for part in key.path if isinstance(key, AliasPath) else [key]:
-                value = value[part]
-        except (KeyError, IndexError, TypeError):
-            continue
-        return True, value
-    return False, None
 
 
 def _check_dataclass_decorator(obj: Any) -> None:

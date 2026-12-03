@@ -530,6 +530,9 @@ def test_force_strict_with_aliases_in_the_section(
     assert section.strict_mode
     assert section.my_opt == "file"
     assert "nknown" not in caplog.text
+    assert "Parameter my_opt " not in caplog.text
+    assert "Parameter strict_mode " not in caplog.text
+    assert "Parameter secrets_dir " in caplog.text
 
 
 def test_set_filepath_with_force_strict(tmp_path: Path) -> None:

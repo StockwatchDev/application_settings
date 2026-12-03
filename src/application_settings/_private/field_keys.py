@@ -28,6 +28,19 @@ def input_keys(cls: type[Any], name: str) -> list[str | AliasPath]:
     return keys
 
 
+def find_value(cls: type[Any], name: str, data: dict[str, Any]) -> tuple[bool, Any]:
+    """Whether data has a value for the field name of the pydantic dataclass cls, and that value."""
+    for key in input_keys(cls, name):
+        value: Any = data
+        try:
+            for part in key.path if isinstance(key, AliasPath) else [key]:
+                value = value[part]
+        except (KeyError, IndexError, TypeError):
+            continue
+        return True, value
+    return False, None
+
+
 def key_by_input_keys(
     instance: Any, data: Any, renames: list[Rename], path: tuple[str, ...] = ()
 ) -> Any:
