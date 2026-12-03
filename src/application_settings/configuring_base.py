@@ -50,7 +50,8 @@ class ConfigBase(ParameterContainerBase):
         """Create a new singleton, try to load parameter values from file.
 
         force_strict=True applies strict mode to this load, whatever the file says;
-        force_strict=False leaves it to the file.
+        force_strict=False leaves it to the file. If a forced load fails, an implicit load by
+        get() is forced as well, until load() is called again.
 
         Raises:
             FileNotFoundError: if throw_if_file_not_found == True and filepath() cannot be resolved

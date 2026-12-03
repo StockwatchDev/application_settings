@@ -544,6 +544,23 @@ def test_set_filepath_with_force_strict(tmp_path: Path) -> None:
     StrConfig.set_filepath(path, load=True)
 
 
+def test_get_after_a_failed_forced_load_is_forced(tmp_path: Path) -> None:
+    @dataclass(frozen=True)
+    class NeverLoaded(ConfigBase):
+        n: int = 0
+
+    path = tmp_path / "config.toml"
+    path.write_text("typo = 1\n", encoding="utf-8")
+    with pytest.raises(UnknownParameterError):
+        NeverLoaded.set_filepath(path, load=True, force_strict=True)
+    for _ in range(2):
+        with pytest.raises(UnknownParameterError):
+            NeverLoaded.get()
+    # an explicit load leaves it to the file again
+    NeverLoaded.load()
+    assert not NeverLoaded.get().application_config.strict_mode
+
+
 @dataclass(frozen=True)
 class CliConfig(ConfigBase):
     n: int = 0

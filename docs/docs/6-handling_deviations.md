@@ -153,7 +153,8 @@ config_filepath_from_cli(MyConfig, load=True, force_strict=True)
 It is available for config, not for settings. Keep in mind:
 
 - It applies to that one load. Pass it again every time you reload.
-- Load explicitly at startup. The implicit load of `get()` does not force strict mode.
+- Load explicitly at startup. The implicit load of `get()` does not force strict mode,
+  unless a forced load failed before: then it is forced as well, until you call `load()`.
 - A file that does not exist is not refused: the defaults are used and a warning is
   logged. If there has to be a file, use
   `MyConfig.load(throw_if_file_not_found=True, force_strict=True)`.

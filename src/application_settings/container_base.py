@@ -134,9 +134,17 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
 
     @classmethod
     def _create_instance(
-        cls, throw_if_file_not_found: bool = False, force_strict: bool = False
+        cls, throw_if_file_not_found: bool = False, force_strict: bool | None = None
     ) -> Self:
-        """Load stored data, instantiate the ParameterContainer with it, store it in the singleton and return it."""
+        """Load stored data, instantiate the ParameterContainer with it, store it in the singleton and return it.
+
+        force_strict=None is for an implicit load: it is forced if the last load was a forced one that failed.
+        """
+        if force_strict is None:
+            force_strict = id(cls) in _FAILED_FORCED_LOADS
+        _FAILED_FORCED_LOADS.discard(id(cls))
+        if force_strict:  # removed again if this load succeeds
+            _FAILED_FORCED_LOADS.add(id(cls))
 
         # get whatever is stored in the config/settings file
         data_stored = cls._get_saved_data(throw_if_file_not_found)
@@ -156,7 +164,9 @@ class ParameterContainerBase(ParameterContainerSectionBase, ABC):
         if cls.kind() == ParameterKind.CONFIG:
             # check before storing, so that a failure does not replace the current config
             check_secrets(new_instance, data_stored, report, _is_strict(new_instance))
-        return new_instance._set()
+        new_instance._set()
+        _FAILED_FORCED_LOADS.discard(id(cls))
+        return new_instance
 
     @classmethod
     def set(cls, data: dict[str, Any]) -> Self:
@@ -239,3 +249,4 @@ def _setdefault_field(
 
 
 _ALL_PATHS: dict[int, Path | None] = {}
+_FAILED_FORCED_LOADS: set[int] = set()
