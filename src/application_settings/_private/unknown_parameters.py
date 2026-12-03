@@ -1,6 +1,7 @@
 """Find and report parameters in data that the parameter classes do not define."""
 
 import logging
+from collections.abc import Container
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
@@ -26,7 +27,10 @@ def copy_tables(value: Any) -> Any:
 
 
 def _find_unknown_parameters(
-    cls: type[Any], data: dict[str, Any]
+    cls: type[Any],
+    data: dict[str, Any],
+    parent: tuple[str, ...],
+    changed: Container[str] | None,
 ) -> tuple[list[str], list[str]]:
     """Return the dotted paths of the unknown parameters in data, which must be valid for cls.
 
@@ -38,6 +42,8 @@ def _find_unknown_parameters(
             ArgsKwargs((), copy_tables(data)),  # what cls(**data) hands to pydantic
             strict=False,  # a class with ConfigDict(strict=True) would only accept instances
             extra="forbid",
+            # the data of update() holds the current values by the names of the fields
+            by_name=None if changed is None else True,
         )
     except ValidationError as error:
         unknown: list[str] = []
@@ -45,11 +51,12 @@ def _find_unknown_parameters(
         for item in error.errors(
             include_input=False, include_url=False, include_context=False
         ):
-            path = ".".join(str(part) for part in item["loc"])
+            path = ".".join(str(part) for part in (*parent, *item["loc"]))
             if item["type"] not in _UNKNOWN_ERROR_TYPES:
                 failed.append(path or "the root")
             elif item["loc"] != ("$schema",):  # used by editors in json files
-                unknown.append(path)
+                if changed is None or item["loc"][0] in changed:
+                    unknown.append(path)
         # a union also has other errors next to the unknown ones; without any unknown
         # one, a validator failed that passed before and may hide an unknown parameter
         return unknown, [] if unknown else failed
@@ -57,17 +64,23 @@ def _find_unknown_parameters(
 
 
 def report_unknown_parameters(
-    cls: type[Any], data: dict[str, Any], is_fatal: bool
+    cls: type[Any],
+    data: dict[str, Any],
+    is_fatal: bool,
+    parent: tuple[str, ...] = (),
+    changed: Container[str] | None = None,
 ) -> None:
     """Log the unknown parameters in data as warnings; if is_fatal, log errors and raise.
 
-    A check that cannot be done is treated in the same way.
+    A check that cannot be done is treated in the same way. parent is the path of data
+    in the container. With changed, data holds the current values with changes merged
+    into them; only the unknown parameters among the keys in changed are reported.
 
     Raises:
         UnknownParameterError: if is_fatal and data has unknown parameters or cannot
             be checked for them
     """
-    paths, failed = _find_unknown_parameters(cls, data)
+    paths, failed = _find_unknown_parameters(cls, data, parent, changed)
     if paths:
         messages = [f"Unknown parameter {path}." for path in paths]
         summary = f"Unknown parameter(s): {', '.join(paths)}"

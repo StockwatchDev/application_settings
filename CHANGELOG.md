@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check cannot be done, because a validator fails when it runs a second time.
 - Unknown parameters and sections are logged as warnings also without strict mode, and for settings.
   Before, they were logged as debug messages.
+- `update()` logs a warning for a parameter in `changes` that no class defines. Before, it was
+  ignored silently.
 - A class with the pydantic configuration `ConfigDict(extra="allow")` no longer accepts unknown keys in a
   config in strict mode (breaking). Declare a `dict[str, Any]` parameter for free keys instead, see
   [free keys in strict mode](https://stockwatchdev.github.io/application_settings/stable/6-handling_deviations/#free-keys-in-strict-mode).

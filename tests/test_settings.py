@@ -421,3 +421,40 @@ def test_save_removes_a_field_name_that_is_not_read(tmp_path: Path) -> None:
     assert content["parentSection"] == {"childSection": {"userName": "default"}}
     assert "parent_section" not in content
     assert ByNameSettings.load() == saved
+
+
+@pytest.mark.parametrize(
+    "changes, path",
+    [
+        ({"othr": 5}, "othr"),
+        ({"aliased": {"cnt": 1}}, "aliased.cnt"),
+        ({"aliasedSection": {"cnt": 1}}, "aliasedSection.cnt"),
+        ({"sub": {"setting4": 1}}, "sub.setting4"),
+        ({"by_key": {"k": {"cnt": 1}}}, "by_key.k.cnt"),
+        ({"by_key": {"new": {"cnt": 1}}}, "by_key.new.cnt"),
+    ],
+)
+def test_update_warns_about_an_unknown_parameter(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    changes: dict[str, Any],
+    path: str,
+) -> None:
+    _merge_settings(tmp_path)
+    caplog.clear()
+    MergeSettings.update(changes)
+    warnings = [m for m in caplog.messages if "parameter" in m]
+    assert warnings == [f"Unknown parameter {path}."]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{}, {"aliased": {"userName": "carol", "a": {"b": 1}}}, {"aliased": {"deep": 1}}],
+)
+def test_update_does_not_warn_about_known_parameters(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, changes: dict[str, Any]
+) -> None:
+    _merge_settings(tmp_path)
+    caplog.clear()
+    MergeSettings.update(changes)
+    assert "Unknown parameter" not in caplog.text

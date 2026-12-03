@@ -15,7 +15,7 @@ from application_settings.parametrization import ApplicationSettingsSection
 from application_settings.protocols import UpdateableParameterContainerProtocol
 
 from ._private.file_operations import FileFormat
-from ._private.unknown_parameters import copy_tables
+from ._private.unknown_parameters import copy_tables, report_unknown_parameters
 
 UpdateableParameterContainerT = TypeVar(
     "UpdateableParameterContainerT", bound=UpdateableParameterContainerProtocol
@@ -54,6 +54,8 @@ class SettingsBase(ParameterContainerBase):
     def update(cls, changes: dict[str, Any]) -> Self:
         """Update the settings with data specified in changes and save.
 
+        Parameters in changes that no class defines are ignored and logged as a warning.
+
         Raises:
             RuntimeError: if filepath() == None
         """
@@ -74,13 +76,17 @@ def _update_settings_section(
     return cast(UpdateableParameterContainerT, _merge(the_settings_container, changes))
 
 
-def _merge(current: Any, change: Any) -> Any:
+def _merge(current: Any, change: Any, path: tuple[str, ...] = ()) -> Any:
     """Return current with change merged into it; what change does not name is kept as is."""
     if not isinstance(change, dict):
         return change
     if isinstance(current, dict):
         return current | {
-            key: _merge(current[key], value) if key in current else value
+            key: (
+                _merge(current[key], value, (*path, str(key)))
+                if key in current
+                else value
+            )
             for key, value in change.items()
         }
     if not is_dataclass(current) or isinstance(current, type):
@@ -90,10 +96,15 @@ def _merge(current: Any, change: Any) -> Any:
     names = _names_by_alias(type(current))
     for key, value in cast(dict[str, Any], change).items():
         name = key if key in values else names.get(key, key)
-        values[name] = _merge(values[name], value) if name in values else value
+        values[name] = (
+            _merge(values[name], value, (*path, key)) if name in values else value
+        )
     if not is_pydantic_dataclass(type(current)):
         return values  # validated as part of the pydantic dataclass that holds it
-    return _validated_instance(type(current), values)
+    instance = _validated_instance(type(current), values)
+    # never fatal: settings are lenient about unknown parameters, also in strict mode
+    report_unknown_parameters(type(current), values, False, path, change)
+    return instance
 
 
 def _names_by_alias(cls: type[Any]) -> dict[str, str]:

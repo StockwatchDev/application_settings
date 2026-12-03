@@ -57,7 +57,9 @@ In strict mode, the difference between config and settings matters:
   an `UnknownParameterError` is raised that lists them all (names only, never values). The
   config that was loaded previously, if any, is not replaced. The same holds for `set()`.
 - **Settings** only log a warning. They are written by the application, and an older
-  version of an application must be able to read the file of a newer one.
+  version of an application must be able to read the file of a newer one. For the same
+  reason, `update()` only logs a warning for an entry in `changes` that is not defined,
+  and ignores it.
 
 ### Free keys in strict mode
 
@@ -128,7 +130,6 @@ does not refuse keys in settings.
 - With a union of dataclasses, if a table has an unknown key, the message can also list
   valid keys, as seen from the members of the union that do not match. The path then
   contains the name of the member, e.g. `section.A.key`.
-- The `changes` that are given to `update()` of settings are not checked.
 - The report of parameters that are initialized with their default value does not look
   into optional sections, lists or dictionaries.
 
