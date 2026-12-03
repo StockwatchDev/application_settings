@@ -643,3 +643,48 @@ def test_reference_cannot_fill_a_strict_type(
     monkeypatch.setenv("MY_FLAG", "true")
     with pytest.raises(ValidationError, match="flag"):
         _load(StrictTypeConfig, tmp_path, 'flag = "${env:MY_FLAG}"\n')
+
+
+@dataclass(frozen=True)
+class OwnConfigSection(ApplicationConfigSection):
+    extra_setting: int = 0
+
+
+@dataclass(frozen=True)
+class OwnSectionConfig(ConfigBase):
+    application_config: OwnConfigSection = OwnConfigSection()
+
+
+@dataclass(frozen=True)
+class OwnSettingsSection(ApplicationSettingsSection):
+    extra_setting: int = 0
+
+
+@dataclass(frozen=True)
+class OwnSectionSettings(SettingsBase):
+    application_settings: OwnSettingsSection = OwnSettingsSection()
+
+
+def test_subclass_of_application_config_section_counts_for_a_section(
+    tmp_path: Path,
+) -> None:
+    _load(OwnSectionConfig, tmp_path, STRICT)
+    with pytest.raises(UnknownParameterError):
+        Inner.set({"typo": 1})
+    assert ApplicationConfigSection.get() is OwnSectionConfig.get().application_config
+    # a later, lenient load replaces it
+    _load(OwnSectionConfig, tmp_path, "")
+    Inner.set({"typo": 1})
+
+
+def test_subclass_of_application_settings_section_counts_for_a_section(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"application_settings": {"strict_mode": true}}', encoding="utf-8")
+    OwnSectionSettings.set_filepath(path, load=True)
+    caplog.clear()
+    UiSection.set({"n": 1})
+    assert ApplicationSettingsSection.get().strict_mode
+    UiSection.set({"typo": 1})
+    assert "initialized with default value" in caplog.text

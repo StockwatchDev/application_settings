@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a field to the alias; without it, such keys stay in the file and are reported as unknown parameters
   until they are removed.
 - Paths in `__include__` are now normalised (`..` is resolved).
+- A subclass of `ApplicationConfigSection` or `ApplicationSettingsSection` that a Container declares
+  now counts for `strict_mode` everywhere, also for `set()` on a Section. Before, its value was ignored
+  there.
 - A path given with a long command line option that has an inner dash, like `--config-file`, is no
   longer ignored.
 - `__include__` is no longer reported as an extra parameter.

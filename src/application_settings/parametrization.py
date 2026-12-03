@@ -115,9 +115,14 @@ class ApplicationSettingsContainerSectionBase(ABC):
     def _set(self) -> Self:
         """Store the singleton."""
         # no need to do the check on dataclass decorator
-        _ALL_APPLICATION_SETTINGS_CONTAINER_SECTION_SINGLETONS[id(self.__class__)] = (
-            self
-        )
+        # also for the base classes: log_level() has to find the section of an
+        # application that declares a subclass of ApplicationConfigSection
+        for cls in type(self).__mro__:
+            if (
+                issubclass(cls, ApplicationSettingsContainerSectionBase)
+                and cls is not ApplicationSettingsContainerSectionBase
+            ):
+                _ALL_APPLICATION_SETTINGS_CONTAINER_SECTION_SINGLETONS[id(cls)] = self
         # ApplicationSettingsSection does not have subsections
         return self
 
