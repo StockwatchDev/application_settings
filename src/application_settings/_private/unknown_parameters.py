@@ -110,6 +110,10 @@ def _find_unknown_parameters(
         # a union also has other errors next to the unknown ones; without any unknown
         # one, a validator failed that passed before and may hide an unknown parameter
         return unknown, [] if unknown else failed
+    # pydantic passes on what is not a ValueError or an AssertionError of a validator
+    except Exception:  # pylint: disable=broad-exception-caught
+        # the data was valid a moment ago, so the check must not make loading crash
+        return [], [".".join(parent) or "the root"]
     return [], []
 
 

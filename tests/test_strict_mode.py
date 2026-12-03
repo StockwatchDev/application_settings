@@ -620,6 +620,7 @@ class StrictTypeConfig(ConfigBase):
 
 
 _RUNS: list[None] = []
+_SECOND_RUN_ERROR: dict[str, type[Exception]] = {"type": ValueError}
 
 
 @dataclass(frozen=True)
@@ -631,7 +632,7 @@ class OnceSection(ConfigSectionBase):
     def _only_once(cls, data: Any) -> Any:
         _RUNS.append(None)
         if len(_RUNS) > 1:
-            raise ValueError(VALUE)
+            raise _SECOND_RUN_ERROR["type"](VALUE)
         return data
 
 
@@ -640,15 +641,21 @@ class OnceConfig(ConfigBase):
     once: OnceSection = OnceSection()
 
 
+@pytest.mark.parametrize("error", [ValueError, RuntimeError, StopIteration])
 @pytest.mark.parametrize("strict", [True, False])
 def test_check_that_cannot_be_done_is_reported(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, strict: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    strict: bool,
+    error: type[Exception],
 ) -> None:
     """A validator that fails the second time must not hide an unknown parameter"""
     _RUNS.clear()
+    monkeypatch.setitem(_SECOND_RUN_ERROR, "type", error)
     content = "[once]\ntypo = 1\n" + (STRICT if strict else "")
     if strict:
-        with pytest.raises(UnknownParameterError, match="fails for: once") as excinfo:
+        with pytest.raises(UnknownParameterError, match="fails for: ") as excinfo:
             _load(OnceConfig, tmp_path, content)
         assert VALUE not in str(excinfo.value)
     else:
