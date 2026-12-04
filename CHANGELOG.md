@@ -7,8 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0.dev0] - Unreleased
 
+### Added - 0.7.0
+
+- Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
+  comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
+  on limits and on settings in the chapter on usage in a library package, with an example.
+- `UnknownParameterError`, raised when a config in strict mode has unknown parameters.
+- The option `force_strict` of `load()` and `set_filepath()` of a config, and of
+  `config_filepath_from_cli()` and `parameters_folderpath_from_cli()`, to apply strict mode whatever
+  the config file says.
+- Documentation: a section on secure use in the chapter on handling deviations; a chapter with an
+  overview of the configuration options of the package.
+
 ### Changed - 0.7.0
 
+- In strict mode, a config with unknown parameters or sections no longer loads: an
+  `UnknownParameterError` is raised, by `load()` and by `set()` (breaking for config files with
+  `strict_mode = true` that have such entries). Settings only log a warning. The same applies if the
+  check cannot be done, because a validator fails when it runs a second time.
+- Unknown parameters and sections are logged as warnings also without strict mode, and for settings.
+  Before, they were logged as debug messages.
+- `update()` logs a warning for a parameter in `changes` that no class defines. Before, it was
+  ignored silently.
+- A class with the pydantic configuration `ConfigDict(extra="allow")` no longer accepts unknown keys in a
+  config in strict mode (breaking). Declare a `dict[str, Any]` parameter for free keys instead, see
+  [free keys in strict mode](https://stockwatchdev.github.io/application_settings/stable/6-handling_deviations/#free-keys-in-strict-mode).
+- Requires pydantic 2.12 or higher; pydantic-core is listed as a dependency.
+- Validators and `__post_init__` run twice when data is loaded or set, to find unknown parameters.
+- `SettingsBase` is now a frozen pydantic dataclass, like `ConfigBase`. A settings class has to be
+  declared with `@dataclass(frozen=True)`, as in the documentation (breaking for a subclass that is a
+  non-frozen dataclass: it raises a `TypeError`). `update()` now saves the section
+  `application_settings` as well.
 - File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
   values are replaced. Before, a section in the including file replaced the whole section of an
   included file (breaking for configs that relied on that).
@@ -17,14 +46,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still overrides all included files.
 - The value of `__include__` is validated: it must be a non-empty path or an array of non-empty paths;
   otherwise a `ValueError` is raised.
+- `update()` now merges sections: parameters that are not in `changes` keep their current value. Before,
+  a section in `changes` replaced the whole section, and the parameters left out were reset to their
+  defaults (breaking for code that relied on that). A parameter whose value is a dictionary is merged
+  in the same way. For a parameter with a union of dataclasses as type, `changes` can switch to another
+  member, for instance with another value of the discriminator or with keys that only that member
+  defines. The new member then gets only what is in `changes`, completed with its defaults.
+- Files are read as UTF-8. Before, the default encoding of the platform was used, which on Windows is
+  not UTF-8 (breaking for a file in another encoding with non-ASCII characters; JSON saved by earlier
+  versions is not affected, because it escaped those characters).
+- JSON is saved with an indent of 2 and with non-ASCII characters as they are. They are escaped if a
+  string cannot be encoded as UTF-8, such as a file name with a lone surrogate.
 
 ### Fixed - 0.7.0
 
 - Files that include each other now raise a `ValueError` instead of a `RecursionError`.
+- `update()` no longer resets fields that have an alias, and no longer turns an instance of a subclass
+  in a section into an instance of the declared class.
+- Settings with an alias are saved under the alias, so that they are read again. Before, they were
+  saved under the name of the field and, without `validate_by_name`, lost at the next load. Such lost
+  values are not recovered. With `validate_by_name`, saving also moves what a file has under the name of
+  a field to the alias; without it, such keys stay in the file and are reported as unknown parameters
+  until they are removed.
 - Paths in `__include__` are now normalised (`..` is resolved).
+- A subclass of `ApplicationConfigSection` or `ApplicationSettingsSection` that a Container declares
+  now counts for `strict_mode` everywhere, also for `set()` on a Section. Before, its value was ignored
+  there.
+- A path given with a long command line option that has an inner dash, like `--config-file`, is no
+  longer ignored.
 - `__include__` is no longer reported as an extra parameter.
+- Strict mode now applies to the first load of a file; before, the flag of the previously loaded
+  parameters was used.
+- Unknown parameters are now also found in optional sections, lists, dictionaries, nested dataclasses
+  and in classes with annotations given as strings; a parameter set via its alias is no longer
+  reported as unknown.
+- A parameter or section that is set via its alias is no longer reported as initialized with its
+  default value.
+- `set()` with a section instance as value no longer raises an `AttributeError`.
+- The section `application_settings` of a settings file is now read, so `strict_mode` can be set
+  there. Before, the section was ignored and reported as an extra parameter. As for config, the value
+  in the loaded data (default `False`) replaces one set earlier with `ApplicationSettingsSection.set()`.
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
+- Saving no longer corrupts the file when it fails: the new content is written to a temporary file that
+  then replaces the file (or the target of a symlink, so the symlink is kept). Before, the file was
+  emptied first, so a failure left it empty or half written.
+  If replacing the file fails with a `PermissionError`, as happens on Windows when e.g. a virus scanner
+  holds the file for a moment, it is retried for about 150 ms before the error is raised.
+  Because the file is replaced, saving now needs write access to its folder (breaking), and access
+  control lists and hard links of the file are not kept. Owner and group are kept where permitted,
+  otherwise a warning is logged.
+- Saving writes UTF-8 on every platform; before, a toml file with a non-ASCII character could fail to
+  save on Windows.
+- Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in
+  the sections `application_config` and `application_settings` (the old keys `__Config_container_class__`
+  and `__Settings_container_class__` were no longer in use); a missing parameter without default raises a
+  `ValidationError`, not a `TypeError`; unknown entries and defaults that are used are logged, not ignored
+  silently; typos.
 
 ## [0.6.0] - Released 2026-11-25
 

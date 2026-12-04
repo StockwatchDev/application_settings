@@ -59,5 +59,7 @@ nav:
   - 6. Handling deviations: 6-handling_deviations.md
   - 7. Recipes: 7-recipes.md
   - 8. Environment variables and secrets: 8-secrets.md
+  - 9. Configuration options: 9-configuration_options.md
+- Design principles: design_principles.md
 - Changelog: CHANGELOG.md
 - Code Reference: reference/
