@@ -507,6 +507,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sharing parameters over different configs via file inclusion">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-files-are-merged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the files are merged
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1413,6 +1430,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sharing parameters over different configs via file inclusion">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-files-are-merged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the files are merged
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1667,15 +1701,43 @@ file from the different configurations.</p>
 <ul>
 <li>The key to use for specifying a file to include is <code>__include__</code>; hence, this key is
   to be treated as a keyword and is not available as field name.</li>
-<li>The value can be either a single path string or an array of path strings.</li>
+<li>The value can be either a single path string or an array of path strings. Anything
+  else, like a number or an empty string, raises a <code>ValueError</code>.</li>
+<li>A path is relative to the folder of the file that includes it; an absolute path is
+  allowed as well.</li>
+<li>Formats can be mixed: a toml file can include a json file and vice versa.</li>
+<li>The value of <code>__include__</code> must be a literal path: it cannot hold a
+  <a href="../8-secrets/">reference</a> like <code>${env:NAME}</code>, because files are included before
+  references are resolved. A value that contains <code>${</code> raises a <code>ValueError</code>.</li>
 <li>File inclusion can only be specified at the top level, not inside a section.</li>
 <li>File inclusion is only available for configuration, not for settings.</li>
 <li>File inclusion can be nested, i.e., in the included config file one can again specify
-  another file to include (albeit at the top level only).</li>
-<li>If the included file specifies a key that was already specified in the file that does
-  the inclusion, then it is disregarded and the key-value pair of the latter file is
-  kept.</li>
+  another file to include (albeit at the top level only). Files that include each other,
+  directly or indirectly, raise a <code>ValueError</code>.</li>
+<li>If an included file is not found, then it is skipped and a warning is logged, unless
+  the config is loaded with <code>throw_if_file_not_found</code>: then a <code>FileNotFoundError</code> is
+  raised. A file with an unsupported extension is skipped and an error is logged. A path
+  that is not valid for the operating system always raises a <code>ValueError</code>.</li>
 </ul>
+<h3 id="how-the-files-are-merged">How the files are merged</h3>
+<p>The files are merged key by key:</p>
+<ul>
+<li>A table (section) is merged with a table of the same name, at any depth: keys that
+  only one of the files specifies are all kept, and for keys that both specify, the
+  value from the file with the highest precedence is used.</li>
+<li>Any other value, like a number, a string or an array, is replaced as a whole.</li>
+</ul>
+<p>Precedence is as follows: the including file wins over all files that it includes, and
+if several files are included, then a file wins over the ones listed before it.</p>
+<div class="highlight"><pre><span></span><code><span class="n">__include__</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"base.toml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"production.toml"</span><span class="p">]</span>
+<span class="c1"># production.toml overrides base.toml, and values set here override both</span>
+
+<span class="k">[section1]</span>
+<span class="n">field2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">33</span>
+</code></pre></div>
+<p>If <code>base.toml</code> and <code>production.toml</code> both have a <code>[section1]</code> with a <code>field1</code> and
+<code>production.toml</code> also has a <code>field2</code>, then <code>section1.field1</code> comes from
+<code>production.toml</code>, and <code>section1.field2</code> is 33.</p>
 
 
 

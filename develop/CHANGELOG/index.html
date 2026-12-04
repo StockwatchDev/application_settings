@@ -640,10 +640,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added-070" class="md-nav__link">
+  <a href="#changed-070" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Added - 0.7.0
+        Changed - 0.7.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed - 0.7.0
       
     </span>
   </a>
@@ -1600,10 +1611,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added-070" class="md-nav__link">
+  <a href="#changed-070" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Added - 0.7.0
+        Changed - 0.7.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed - 0.7.0
       
     </span>
   </a>
@@ -1896,9 +1918,24 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="070dev0-unreleased">[0.7.0.dev0] - Unreleased</h2>
-<h3 id="added-070">Added - 0.7.0</h3>
+<h3 id="changed-070">Changed - 0.7.0</h3>
 <ul>
-<li>Nothing yet</li>
+<li>File inclusion (<code>__include__</code>) now merges files deeply: tables (sections) are merged per key, other
+  values are replaced. Before, a section in the including file replaced the whole section of an
+  included file (breaking for configs that relied on that).</li>
+<li>When several files are included, a file now overrides the ones listed before it. Before, the first
+  file listed took precedence (breaking for configs with overlapping includes). The including file
+  still overrides all included files.</li>
+<li>The value of <code>__include__</code> is validated: it must be a non-empty path or an array of non-empty paths;
+  otherwise a <code>ValueError</code> is raised.</li>
+</ul>
+<h3 id="fixed-070">Fixed - 0.7.0</h3>
+<ul>
+<li>Files that include each other now raise a <code>ValueError</code> instead of a <code>RecursionError</code>.</li>
+<li>Paths in <code>__include__</code> are now normalised (<code>..</code> is resolved).</li>
+<li><code>__include__</code> is no longer reported as an extra parameter.</li>
+<li>A toml file can include a json file and vice versa. Before, an included file was parsed with the
+  loader of the including file, which failed when the formats differed.</li>
 </ul>
 <h2 id="060-released-2026-11-25">[0.6.0] - Released 2026-11-25</h2>
 <h3 id="added-060">Added - 0.6.0</h3>
