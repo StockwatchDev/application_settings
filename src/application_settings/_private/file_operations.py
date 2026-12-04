@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from pathvalidate import is_valid_filepath
 
+from application_settings._private.file_operations_utils import deep_update
 from application_settings._private.json_file_operations import load_json, save_json
 from application_settings._private.toml_file_operations import load_toml, save_toml
 from application_settings.parameter_kind import ParameterKind
@@ -149,45 +150,72 @@ def _get_loader(path: Path) -> Callable[[Path], dict[str, Any]] | None:
 
 
 def _load_with_includes(
-    path: Path, throw_if_file_not_found: bool, loader: Callable[[Path], dict[str, Any]]
+    path: Path,
+    throw_if_file_not_found: bool,
+    loader: Callable[[Path], dict[str, Any]],
+    chain: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
+    """Load a file and, recursively, the files it includes; chain holds the files being loaded."""
+    chain = (*chain, path.resolve())
+    if chain[-1] in chain[:-1]:
+        raise ValueError(
+            "The include chain is circular: " + " -> ".join(str(p) for p in chain)
+        )
     data_stored = loader(path)
-    if included_files := data_stored.get("__include__"):
-        if not isinstance(included_files, list):
-            included_files = [included_files]
-        for included_file in included_files:
-            if _looks_like_reference(included_file):
-                raise ValueError(
-                    "__include__ does not support references, so '${' is not allowed "
-                    f"in a path; use a literal path instead of '{included_file}'"
+    # later includes win over earlier ones, and the including file wins over all
+    data_included: dict[str, Any] = {}
+    for included_file in _included_files(data_stored):
+        # includes are loaded before references are resolved, so they cannot hold one
+        if "${" in included_file:
+            raise ValueError(
+                "__include__ does not support references, so '${' is not allowed "
+                f"in a path; use a literal path instead of '{included_file}'"
+            )
+        if is_valid_filepath(included_file, platform="auto"):
+            included_file_path = Path(included_file)
+            if not included_file_path.is_absolute():
+                included_file_path = path.parents[0] / included_file_path
+            included_file_path = included_file_path.resolve()
+            if _check_filepath(
+                included_file_path,
+                throw_if_invalid_path=throw_if_file_not_found,
+                throw_if_file_not_found=throw_if_file_not_found,
+                create_file_if_not_found=False,
+            ):
+                # _check_filepath accepted the extension, so there is a loader for it
+                included_loader = cast(
+                    Callable[[Path], dict[str, Any]], _get_loader(included_file_path)
                 )
-            if is_valid_filepath(included_file, platform="auto"):
-                included_file_path = Path(included_file)
-                if not included_file_path.is_absolute():
-                    included_file_path = path.parents[0] / included_file_path
-                included_file_path.resolve()
-                if _check_filepath(
-                    included_file_path,
-                    throw_if_invalid_path=throw_if_file_not_found,
-                    throw_if_file_not_found=throw_if_file_not_found,
-                    create_file_if_not_found=False,
-                ):
-                    data_stored = (
-                        _load_with_includes(
-                            included_file_path, throw_if_file_not_found, loader
-                        )
-                        | data_stored
-                    )
-            else:
-                raise ValueError(
-                    f"Given path: '{included_file}' is not a valid path for this OS"
+                data_included = deep_update(
+                    data_included,
+                    _load_with_includes(
+                        included_file_path,
+                        throw_if_file_not_found,
+                        included_loader,
+                        chain,
+                    ),
                 )
-    return data_stored
+        else:
+            raise ValueError(
+                f"Given path: '{included_file}' is not a valid path for this OS"
+            )
+    data_own = {
+        key: value for key, value in data_stored.items() if key != "__include__"
+    }
+    return deep_update(data_included, data_own)
 
 
-def _looks_like_reference(value: Any) -> bool:
-    """Includes are loaded before references are resolved, so they cannot hold one."""
-    return isinstance(value, str) and "${" in value
+def _included_files(data: dict[str, Any]) -> list[str]:
+    """Return the paths in __include__; raise a ValueError if it is not a path or a list of paths."""
+    if "__include__" not in data:
+        return []
+    value = data["__include__"]
+    paths = value if isinstance(value, list) else [value]
+    if not all(isinstance(item, str) and item for item in paths):
+        raise ValueError(
+            f"__include__ must be a path or a list of paths, got {value!r}"
+        )
+    return cast(list[str], paths)
 
 
 def _get_saver(path: Path) -> Callable[[Path, dict[str, Any]], None] | None:

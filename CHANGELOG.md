@@ -7,9 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0.dev0] - Unreleased
 
-### Added - 0.7.0
+### Changed - 0.7.0
 
-- Nothing yet
+- File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
+  values are replaced. Before, a section in the including file replaced the whole section of an
+  included file (breaking for configs that relied on that).
+- When several files are included, a file now overrides the ones listed before it. Before, the first
+  file listed took precedence (breaking for configs with overlapping includes). The including file
+  still overrides all included files.
+- The value of `__include__` is validated: it must be a non-empty path or an array of non-empty paths;
+  otherwise a `ValueError` is raised.
+
+### Fixed - 0.7.0
+
+- Files that include each other now raise a `ValueError` instead of a `RecursionError`.
+- Paths in `__include__` are now normalised (`..` is resolved).
+- `__include__` is no longer reported as an extra parameter.
+- A toml file can include a json file and vice versa. Before, an included file was parsed with the
+  loader of the including file, which failed when the formats differed.
 
 ## [0.6.0] - Released 2026-11-25
 
