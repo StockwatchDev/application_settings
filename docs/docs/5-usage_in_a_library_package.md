@@ -80,14 +80,74 @@ Section to [loguru](https://github.com/Delgan/loguru): the application includes 
 Container as `loguru_config`, and the deployer sets the handlers and levels of the logging
 in the `[loguru_config]` part of the config file.
 
+## More than one set of parameters
+
+`get()` returns one instance per Section class. If your library has to work with several
+sets of parameters in one process, for instance for two databases, let the caller say
+which one to use:
+
+```python
+# in the library package
+from application_settings import ConfigSectionBase, dataclass
+
+
+@dataclass(frozen=True)
+class DatabaseSection(ConfigSectionBase):
+    name: str = "main.db"
+
+
+def database_name(section: type[DatabaseSection] = DatabaseSection) -> str:
+    return section.get().name
+```
+
+The application subclasses the Section for each additional set. The subclass needs the
+`dataclass` decorator as well, and has its own `get()`:
+
+```python
+# in the application
+from application_settings import ConfigBase, dataclass
+
+
+@dataclass(frozen=True)
+class AuditDatabaseSection(DatabaseSection):
+    pass
+
+
+@dataclass(frozen=True)
+class MyAppConfig(ConfigBase):
+    database: DatabaseSection = DatabaseSection()
+    audit_database: AuditDatabaseSection = AuditDatabaseSection()
+
+
+# after loading MyAppConfig
+database_name()
+database_name(AuditDatabaseSection)
+```
+
+```toml
+[database]
+name = "app.db"
+
+[audit_database]
+name = "audit.db"
+```
+
+Alternatively, let the library take the instance instead of the class, as in
+`def database_name(section: DatabaseSection)`, and pass `MyAppConfig.get().database` or
+another attribute of the Container. Then no subclass is needed. Pass it anew after a
+reload or an `update()`, because these create new instances.
+
+Nested sections are still shared: if `DatabaseSection` has a subsection, then `get()` on
+the class of that subsection returns the one that was stored last. Read it through its
+parent, as in `section.get().connection`.
+
 ## Limits
 
 - `set()` on a Section raises an `UnknownParameterError` for unknown keys only if a
   strict `ApplicationConfigSection` has been stored before, for instance by loading a
   config with `strict_mode = true`. Hence, it depends on the order of the calls.
-- There is one instance per Section class. Hence, a library cannot be used with two
-  different sets of parameters in the same process, and a Section class that occurs
-  twice in a Container is not supported: `get()` returns the one that was stored last.
+- If a Section class occurs twice in a Container, then each attribute keeps its own
+  values, but `get()` on the class returns the one that was stored last.
 - Section and Container have to be of the same kind: a config Section belongs in a
   config Container, a settings Section in a settings Container. This is not checked
   yet.
