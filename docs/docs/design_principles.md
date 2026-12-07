@@ -1,37 +1,43 @@
 # Design principles
 
 `application_settings` is deliberately small. This chapter describes the principles that
-it is built on.
+it is built on. It is for contributors, and for anyone who wants to judge whether the
+package fits; the table in [The principles](#the-principles) is the short version.
 
 ## Purpose and priorities
 
 The parameters of an application are an API, and this package is a means to deliver a
-high quality one. There are two audiences, and each has its own kind of parameters:
+high quality one. There are two kinds of parameters, which differ in who writes them:
 
-- **Config** is the API for _deployment_: it is used by whoever installs and operates the
-  application, and it deals with deployment concerns such as locations, endpoints,
-  credentials and logging.
-- **Settings** are the API for the _end user_: they deal with preferences and use case
-  concerns, and they are usually changed through a user interface.
+- **Config** is read-only for the application. It is edited by hand, and it typically
+  deals with deployment concerns such as locations, endpoints, credentials and logging.
+- **Settings** are read and written by the application, which saves them. They
+  typically deal with preferences and use case concerns.
+
+That is a typical use, not a rule: how the kinds are used is up to the application. For
+instance, who may change a setting, or which settings are saved in which file, is for the
+application to decide.
 
 The package serves these purposes, in order of priority:
 
-1. Deliver a high quality API for application deployment.
-2. Make it effective to create a high quality API for deployment and for use case
+1. Deliver a high quality API for config concerns, such as deployment.
+2. Make it effective to create a high quality API for config and for settings
    concerns, with one way of declaring both. This holds for applications and for
    libraries alike.
-3. Deliver a high quality API for use case concerns. This has the lowest priority,
-   because it is often a front end matter: the front end decides how a preference is
+3. Deliver a high quality API for settings concerns. This has the lowest priority,
+   because they are often a front end matter: the front end decides how a preference is
    shown, validated and reacted to, and the package only has to load and save it.
 
-When concerns conflict, the higher priority wins. A convenience for settings is not
-offered if it weakens a guarantee that config gives to a deployment.
+Priority 3 is deliberately thin: the package has to load settings and save them through
+`update()`, and the rest is for the front end. When concerns conflict, the higher priority wins.
+A convenience for settings is not offered if it weakens a guarantee that config gives to a
+deployment.
 
-The package is meant to be developer-friendly for the deployment concerns of libraries
+The package is meant to be developer-friendly for the config and settings of libraries
 as well as of applications. A library declares the parameters that it needs as a typed
-section, and whoever deploys the application sets them in the config file of the
-application, in one place, without the library choosing a file format or a location
-(see [Usage in a library package](./5-usage_in_a_library_package.md)).
+section, and the application sets them in its own file, in one place, without the
+library choosing a file format or a location (see
+[Usage in a library package](./5-usage_in_a_library_package.md)).
 
 Config is delivered as a file. That suits deployments, for instance with infrastructure
 as code, in which tooling renders or mounts that file, and in which the file refers to
@@ -45,139 +51,18 @@ The column Priority refers to the numbered purposes in
 [Purpose and priorities](#purpose-and-priorities); "all" means that the principle
 serves every one of them.
 
-| Principle                                                                                 | Priority | In short                                                                                     | What it means for the package                                                                                       |
-| ----------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [P1. The dataclass is the schema](#p1-the-dataclass-is-the-schema)                        | 2        | Parameters are declared once, as typed dataclasses, documented in place.                     | Features attach to fields and their types, not to a second description of the parameters.                           |
-| [P2. Config is not settings](#p2-config-is-not-settings)                                  | all      | Config is edited by people and is read-only. Settings are written by the application.        | Every feature is decided per kind. A feature that makes no sense for the other kind is not offered for it.          |
-| [P3. The file is in charge](#p3-the-file-is-in-charge)                                    | 1        | Values are in the file. If a value comes from elsewhere, the file says so explicitly.        | No lookup by naming convention. The origin of a value is visible where the parameter is set.                        |
-| [P4. Zero-conf by default, strict on request](#p4-zero-conf-by-default-strict-on-request) | 1, 2     | Defaults make the application work. Deviations are reported; `strict_mode` makes them fatal. | A new check logs by default and raises in strict mode. A feature must not make a default setup fail.                |
-| [P5. Access by class](#p5-access-by-class)                                                | 2        | `MyConfig.get()` works from any module. Sections can be used without a container.            | One singleton per class, no objects to pass around. A library can define parameters without choosing a file format. |
-| [P6. Secrets stay secret](#p6-secrets-stay-secret)                                        | 1        | Secrets are masked in output, logs and errors, and are never written by the package.         | A feature that handles values must keep this true. The weaker cases are reported, or refused in strict mode.        |
-| [P7. Load once, then immutable](#p7-load-once-then-immutable)                             | 1        | Parameters are parsed up front and are frozen. A change needs an explicit reload.            | No watchers and no mutation of what was loaded. Code may assume that a value does not change.                       |
-| [P8. No global side effects](#p8-no-global-side-effects)                                  | 2        | Loading does not change the process, so the package is safe to use inside a library.         | The environment is not modified, logging is left to the application, and the real environment wins over files.      |
-| [P9. Delegate to proven libraries](#p9-delegate-to-proven-libraries)                      | all      | pydantic validates, coerces and masks; tomlkit, json and python-dotenv do the reading.       | A thin layer over a library is preferred to a reimplementation. A new dependency must be small and worth it.        |
-
-## Background
-
-### P1. The dataclass is the schema
-
-A parameter is defined by one thing: a field in a dataclass, with a type, a default and a
-docstring. That one declaration is the API for the deployer and for the end user alike:
-the IDE completes it, mypy checks it, pydantic validates it and the documentation can be
-generated from it. There is no separate schema, descriptor, decorator per field, or
-registry to keep in sync, and config and settings are declared in the same way.
-
-For example, secrets are a type, `Secret[str]`, not a flag like `secret=True`. The type
-is then visible to the static checker and to every part of the package that looks at the
-annotation.
-
-### P2. Config is not settings
-
-The two kinds of parameters are the API for two different audiences, with different
-owners and lifecycles:
-
-- **Config** is the API for deployment. It is chosen by whoever deploys the application,
-  it is edited by hand, it may be kept in version control, and the package never writes
-  to it. TOML is the default format because it is made for people to read and edit, and
-  comments survive because the package never rewrites the file.
-- **Settings** are the API for the end user. They are changed by the application,
-  usually via its user interface, and are saved by the package. JSON is the default
-  format because it is made for machines.
-
-Config has the higher priority (see [Purpose and priorities](#purpose-and-priorities)),
-which is why most features are for config.
-
-The kind is part of the type (`ConfigBase`, `SettingsBase`), not a flag, so a feature
-can be offered for one kind only, and the type checker knows which it is. References,
-file inclusion and secrets are for config only: settings are saved to file, and a
-secret or a reference must never end up there.
-
-### P3. The file is in charge
-
-If a value comes from an environment variable or from a file such as a Docker secret,
-the config file says so, with a reference like `${env:NAME}` or `${secret:NAME}`. You can
-read a config file and see all the external inputs of an application, and a parameter
-cannot be changed from the outside by accident because its name matches a variable.
-
-This has shaped the rules of references: a reference must be the whole value, `$${`
-escapes it, a default is written in the reference, and a secret name can never be a
-path. `__include__` takes a literal path and not a reference, for the same reason: what
-is read must be plain to see. Implicit conventions, such as mapping every parameter to
-an environment variable by its name, would need a design that respects this principle.
-
-### P4. Zero-conf by default, strict on request
-
-An application should start with sensible defaults when there is no file, when a section
-is missing or when a file has unknown entries. These deviations are logged: quietly by
-default, and at warning level when `strict_mode` is set. Production setups can then turn
-on strict mode and fail early.
-
-An error that is always raised is reserved for things that cannot work, such as an
-invalid include path, a reference that cannot be resolved without a default, or a
-circular include.
-
-### P5. Access by class
-
-`MyConfig.get()` or `MySection.get()` can be called in any module, without passing
-objects around. The result is a singleton per class that is created when it is first
-needed.
-
-This also makes the package usable inside a library. A library defines its parameters in
-a section and uses `get()`. The application either contains that section in its own
-container, or hands the library a dictionary with `set()`. The library never has to
-decide on a file format or a location.
-
-### P6. Secrets stay secret
-
-A value that is declared as `Secret` is masked in `repr`, logs and validation errors.
-Errors keep the location and the type of the problem, but not the input. Messages name
-parameters and never show values, also not defaults. A secret that does not come from a
-secrets store is reported, because the point of a secret is that it is not in the config
-file or the code. Secrets are not allowed in settings, because settings are saved.
-
-How a secret gets into the deployment is for the deployer to decide, for instance with a
-secrets store that the platform exposes as files or environment variables. The developer
-only has to load it and keep it masked.
-
-Where the package cannot be certain, it shows less. For example, in a config that has
-secrets, only plain values of non-secret parameters are shown in validation errors.
-Limits that remain, such as the origin check not covering the elements of a list, are
-written down in the documentation instead of left for the user to find.
-
-### P7. Load once, then immutable
-
-Parameters are parsed and validated when they are loaded, and the result is a frozen
-dataclass. After that, the values do not change. Environment variables, dotenv files and
-secret files are read at load time as well. To pick up a change, call `load()` or
-restart the application. Settings are changed with `update()`, which creates a new
-instance and saves it.
-
-This keeps the model simple: no code has to ask whether a value is still current. A
-feature that needs live values, such as a file watcher, does not fit the model and has to
-be built on top of it.
-
-### P8. No global side effects
-
-Loading a config reads files and the environment, and that is all. A dotenv file does
-not change `os.environ`, and a real environment variable wins over the value in a dotenv
-file. Logging uses the standard `logging` module with a `NullHandler`, so the
-application decides what is shown. Because loading is free of side effects, the package
-can be used inside a library without surprising the application that uses it.
-
-### P9. Delegate to proven libraries
-
-The package adds the logic that is specific to configuration: files, kinds, singletons,
-references. Everything else is left to libraries that do it well:
-
-- pydantic validates, coerces, offers types such as `FilePath` and `Secret`, and
-  reports errors. `Secret` and `ValidationError` are exported as they are.
-- tomlkit and the standard `json` module read and write the files.
-- python-dotenv reads dotenv files, with variable expansion switched off, so that a
-  value is always taken as written.
-
-When a requirement can be met by a pydantic type or constraint, the documentation shows
-how to use it instead of the package building it (see
-[Handling deviations](./6-handling_deviations.md)).
+| Principle                                   | Priority | In short                                                                                                                                  | What it means for the package                                                                                                                                                                                                  |
+| ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1. The dataclass is the schema             | 2        | Parameters are declared once, as typed dataclasses, documented in place.                                                                  | Features attach to fields and their types, not to a second description of the parameters.                                                                                                                                      |
+| P2. Config is not settings                  | all      | Config is edited by people and is read-only. Settings are written by the application.                                                     | Every feature is decided per kind. References, includes and secrets are for config only, because settings are saved to file. A feature that makes no sense for the other kind is not offered for it.                           |
+| P3. The file is in charge                   | 1        | Values are in the file. If a value comes from elsewhere, the file says so explicitly.                                                     | No lookup by naming convention. The origin of a value is visible where the parameter is set; `__include__` takes a literal path, not a reference.                                                                              |
+| P4. Zero-conf by default, strict on request | 1, 2     | Defaults make the application work. Deviations are reported; `strict_mode` makes them fatal.                                              | A new check logs by default and raises in strict mode. A feature must not make a default setup fail. Only what cannot work always raises, such as an invalid or circular include or an unresolvable reference.                 |
+| P5. Access by class                         | 2        | `MyConfig.get()` works from any module, so there are no objects to pass around. Sections can be used without a container.                 | One singleton per class. A library can define parameters without choosing a file format. For two sets of parameters, see [More than one set of parameters](./5-usage_in_a_library_package.md#more-than-one-set-of-parameters). |
+| P6. Secrets stay secret                     | 1        | Secrets are masked in output, logs and errors, and are never written by the package.                                                      | A feature that handles values must keep this true. Where the package cannot be certain, it shows less; weaker cases are reported, or refused in strict mode, and remaining limits are documented.                              |
+| P7. Load once, then immutable               | 1, 3     | Parameters are parsed up front and are frozen, so no code has to ask whether a value is still current. A change needs an explicit reload. | No watchers and no mutation of what was loaded. Code may assume that a value does not change; settings change through `update()`, which creates a new instance.                                                                |
+| P8. No global side effects                  | 2        | Loading changes nothing outside the loaded values, so the package is safe to use inside a library.                                        | Loading only reads files and the environment. A dotenv file does not change `os.environ`, the real environment wins over files, and logging is left to the application.                                                        |
+| P9. Delegate to proven libraries            | all      | pydantic validates, coerces and masks; tomlkit, json and python-dotenv handle the files.                                                  | A thin layer over a library is preferred to a reimplementation. A new dependency must be small and worth it.                                                                                                                   |
+| P10. Settings are saved through update()    | 3        | `update()` merges a change into a new instance and saves it.                                                                              | A feature of settings must not bypass `update()`.                                                                                                                                                                              |
 
 ## What this means for new features
 
@@ -201,10 +86,12 @@ values, and document the limits of the feature in the chapter that describes it.
 Examples of things that are not provided, because they conflict with a principle:
 
 - Writing config back to file (P2).
-- Secrets in settings (P2, P6).
+- Secrets in settings (P2, P6, P10).
 - Hot reload, such as a file watcher (P7). Reacting to a changed preference is a front
   end matter, which has the lowest priority for this package.
 - Setting `os.environ` from a dotenv file (P8).
+- Mapping every parameter to an environment variable by its name (P3). That would need
+  a design in which the file says so explicitly.
 
 The package does not fetch secrets from a cloud secret manager either: that needs
 credentials, network access and caching, and getting a secret into the deployment is a
