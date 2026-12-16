@@ -35,7 +35,9 @@ settings can be changed programmatically by calling a class method
 `update(changes: dict[str, dict[str, Any])`, where the argument `changes` is a dictionary
 in which each key is the name of a parameter that is to be updated. For updating a nested
 section, the key needs to hold the section name and the value should hold a dictionary
-with str-type keys again, etc.
+with str-type keys again, etc. Sections are merged: parameters that are not in `changes`
+keep their current value, also inside a nested section. A parameter whose value is a
+dictionary is merged in the same way, so `update()` cannot remove a key from it.
 
 The method `update` will replace the stored settings
 in the private module global with an updated instance and the settings file will be

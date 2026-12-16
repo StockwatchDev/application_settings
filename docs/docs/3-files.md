@@ -25,6 +25,20 @@ interchange between automated systems. Because of this, the default format for s
 settings parameters is `json`. The name of a settings file equals `settings.json` by
 default.
 
+Files are read and written as UTF-8. A settings file is saved safely: the new content is
+first written to a temporary file next to it, which then replaces the file in one step.
+If saving fails, then the file keeps its old content. A read-only file is not replaced:
+saving it raises a `PermissionError`. JSON is saved with an indent of 2 and with
+non-ASCII characters as they are, so that the file is easy to read.
+
+Because the file is replaced rather than overwritten:
+
+- saving needs write access to the folder of the file;
+- on Linux and macOS, the permissions are kept, and the owner and group as far as the
+  user who saves is permitted to set them; if not, a warning is logged;
+- access control lists and other extended attributes of the file are not kept;
+- other hard links to the file keep the old content.
+
 The examples introduced in the previous chapter can for example be initialized with the
 following files.
 
@@ -86,9 +100,9 @@ The field names of a Section class are found as:
 The order of sections and/or fields in the file does not have to adhere to the order
 in which fields have been specified in the Container - or Section classes.
 
-Sections and/or fields in the files that are not defined in the classes are ignored. This
-is logged: as a debug message, or as a warning when `strict_mode` is set in the section
-`application_config` (config) or `application_settings` (settings).
+Sections and/or fields in the files that are not defined in the classes are ignored and
+logged as a warning. In strict mode, a config with such entries does not load (see
+[handling deviations](./6-handling_deviations.md)).
 
 Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info
@@ -260,7 +274,8 @@ The file inclusion mechanism has been kept simple; the following rules apply:
 - The value can be either a single path string or an array of path strings. Anything
   else, like a number or an empty string, raises a `ValueError`.
 - A path is relative to the folder of the file that includes it; an absolute path is
-  allowed as well.
+  allowed as well. If a file is included through a symlink, then the name and the folder
+  of the link count, not those of its target.
 - Formats can be mixed: a toml file can include a json file and vice versa.
 - The value of `__include__` must be a literal path: it cannot hold a
   [reference](./8-secrets.md) like `${env:NAME}`, because files are included before

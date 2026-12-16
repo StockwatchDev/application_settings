@@ -9,6 +9,7 @@ from pydantic.dataclasses import dataclass
 
 from application_settings._private.references import ReferenceResolutionError
 from application_settings._private.secret_checks import SecretsError
+from application_settings._private.unknown_parameters import UnknownParameterError
 from application_settings.configuring_base import ConfigBase, ConfigSectionBase
 from application_settings.convenience import (
     config_filepath_from_cli,
@@ -48,6 +49,7 @@ __all__ = [
     "SecretsError",
     "SettingsBase",
     "SettingsSectionBase",
+    "UnknownParameterError",
     "ValidationError",
     "UpdateableParameterContainerProtocol",
     "attributes_doc",
