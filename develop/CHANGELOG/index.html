@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://stockwatchdev.github.io/application_settings/CHANGELOG/">
       
       
-        <link rel="prev" href="../8-secrets/">
+        <link rel="prev" href="../design_principles/">
       
       
         <link rel="next" href="../reference/application_settings/__init__/">
@@ -563,6 +563,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../design_principles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design principles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -638,6 +665,17 @@
   
     <nav class="md-nav" aria-label="[0.7.0.dev0] - Unreleased">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added - 0.7.0
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#changed-070" class="md-nav__link">
@@ -945,10 +983,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -966,8 +1004,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -992,10 +1030,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1" >
         
           
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1" id="__nav_6_1_label" tabindex="0">
             
   
   
@@ -1013,8 +1051,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1067,10 +1105,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1_2" >
         
           
-          <label class="md-nav__link" for="__nav_5_1_2" id="__nav_5_1_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1_2" id="__nav_6_1_2_label" tabindex="0">
             
   
   
@@ -1088,8 +1126,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_1_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1611,6 +1649,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#added-070" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added - 0.7.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#changed-070" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1918,6 +1967,12 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="070dev0-unreleased">[0.7.0.dev0] - Unreleased</h2>
+<h3 id="added-070">Added - 0.7.0</h3>
+<ul>
+<li>Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
+  comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
+  on limits and on settings in the chapter on usage in a library package, with an example.</li>
+</ul>
 <h3 id="changed-070">Changed - 0.7.0</h3>
 <ul>
 <li>File inclusion (<code>__include__</code>) now merges files deeply: tables (sections) are merged per key, other
@@ -1936,6 +1991,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><code>__include__</code> is no longer reported as an extra parameter.</li>
 <li>A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.</li>
+<li>Documentation: the examples now use the keys <code>config_container_class</code> and <code>settings_container_class</code> in
+  the sections <code>application_config</code> and <code>application_settings</code> (the old keys <code>__Config_container_class__</code>
+  and <code>__Settings_container_class__</code> were no longer in use); a missing parameter without default raises a
+  <code>ValidationError</code>, not a <code>TypeError</code>; unknown entries and defaults that are used are logged, not ignored
+  silently; typos.</li>
 </ul>
 <h2 id="060-released-2026-11-25">[0.6.0] - Released 2026-11-25</h2>
 <h3 id="added-060">Added - 0.6.0</h3>

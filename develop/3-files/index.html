@@ -689,6 +689,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../design_principles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design principles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../CHANGELOG/" class="md-nav__link">
         
   
@@ -724,10 +751,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -745,8 +772,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -771,10 +798,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1" >
         
           
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1" id="__nav_6_1_label" tabindex="0">
             
   
   
@@ -792,8 +819,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -846,10 +873,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1_2" >
         
           
-          <label class="md-nav__link" for="__nav_5_1_2" id="__nav_5_1_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1_2" id="__nav_6_1_2_label" tabindex="0">
             
   
   
@@ -867,8 +894,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_1_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1475,10 +1502,10 @@
 values from files and, in case of settings, store updated values to files.</p>
 <p>Currently, two formats are supported for persistent storage of parameters:
 <a href="https://toml.io/en/"><code>toml</code></a> and <a href="https://www.json.org/"><code>json</code></a>.</p>
-<p>The <code>toml</code> format is human-oriented, flexible, standardardized and not overly complex.
+<p>The <code>toml</code> format is human-oriented, flexible, standardized and not overly complex.
 It supports comments, and hence parameters can be easily documented in a toml file.
 However, when parameters are initialized by reading from a toml file, then changed
-(because it concerns settings) and subsequently written to file again for persistance,
+(because it concerns settings) and subsequently written to file again for persistence,
 the comments will be lost. Therefore, it does not make much sense to add documenting
 comments to a settings file. Because config parameters are read-only, comments in a
 config file will not get lost and do make sense. Because of this, the default format for
@@ -1499,14 +1526,15 @@ following files.</p>
 
 <span class="c1"># Use this file to set the config that you prefer by editing the file</span>
 
-<span class="c1"># The next element is refering to the Config container class that</span>
-<span class="c1"># defines the config parameters of the application.</span>
-<span class="c1"># It is used when loading from command line</span>
-<span class="n">__Config_container_class__</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"config.MyExampleConfig"</span>
-
-
 <span class="c1"># With this parameter you can configure the name; defaults to 'nice example'</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"the real thing"</span>
+
+<span class="c1"># Holds the configuration parameters for application_settings</span>
+<span class="k">[application_config]</span>
+
+<span class="c1"># The Config container class that defines the config parameters of the application.</span>
+<span class="c1"># It is used when loading from command line</span>
+<span class="n">config_container_class</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"config.MyExampleConfig"</span>
 
 <span class="c1"># Holds the configuration parameters for the first section</span>
 <span class="k">[section1]</span>
@@ -1520,7 +1548,9 @@ following files.</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">    </span><span class="nt">"__Settings_container_class__"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings.MyExampleSettings"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"application_settings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"settings_container_class"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings.MyExampleSettings"</span>
+<span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"the stored name"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"basics"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"totals"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
@@ -1531,8 +1561,9 @@ following files.</p>
 </div>
 </div>
 <p>Although not strictly necessary, it is recommended to include the fully qualified name
-of the container class in the parameter file. The key for this item is <code>__Config_container_class__</code>
-for a configuration and <code>__Settings_container_class__</code> for settings.</p>
+of the container class in the parameter file. The key for this item is
+<code>config_container_class</code> in the section <code>application_config</code> for a configuration, and
+<code>settings_container_class</code> in the section <code>application_settings</code> for settings.</p>
 <p>The field names of a Container class are found as:</p>
 <ul>
 <li>the root parameter names and the section names in the <code>toml</code> file</li>
@@ -1546,8 +1577,9 @@ for a configuration and <code>__Settings_container_class__</code> for settings.<
 </ul>
 <p>The order of sections and/or fields in the file does not have to adhere to the order
 in which fields have been specified in the Container - or Section classes.</p>
-<p>Presence of sections and/or fields in the files that are not defined in the classes goes
-by silently.</p>
+<p>Sections and/or fields in the files that are not defined in the classes are ignored. This
+is logged: as a debug message, or as a warning when <code>strict_mode</code> is set in the section
+<code>application_config</code> (config) or <code>application_settings</code> (settings).</p>
 <p>Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info
 on data validation is given in the <a href="../6-handling_deviations/">section on handling deviations</a></p>
@@ -1570,7 +1602,7 @@ most likely want to reload them. You can do so by setting an argument <code>load
 <code>set_filepath</code>. If you invoke this function after parameters have been instantiated and
 do not set <code>load=True</code>, then a warning is printed. Example:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># the next statement sets the location, name and format of the settings file</span>
-<span class="c1"># the argument can be eiter a string or a Path</span>
+<span class="c1"># the argument can be either a string or a Path</span>
 <span class="n">MyExampleSettings</span><span class="o">.</span><span class="n">set_filepath</span><span class="p">(</span><span class="sa">r</span><span class="s2">"C:\ProgramData\testsettings.toml"</span><span class="p">)</span>
 <span class="c1"># the next statement loads the settings</span>
 <span class="n">MyExampleSettings</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
@@ -1659,9 +1691,9 @@ cli and the <code>load</code> statement in that module.
 file is not found in the location that has been specified:</p>
 <ul>
 <li>if you <code>load(throw_if_file_not_found = False)</code>, then the <code>FileNotFoundError</code> is
-  catched by <code>application_settings</code>, an error message is generated and program flow is
+  caught by <code>application_settings</code>, an error message is generated and program flow is
   continued by trying to instantiate the config / settings using default values. If you
-  have defined parameters without default values, a TypeError exception will be raised.</li>
+  have defined parameters without default values, a <code>ValidationError</code> will be raised.</li>
 <li>if you <code>load(throw_if_file_not_found = True)</code>, then the <code>FileNotFoundError</code> exception
   is thrown and the application can decide how this situation should be handled.</li>
 </ul>

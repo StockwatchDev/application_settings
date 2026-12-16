@@ -659,6 +659,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../design_principles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design principles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../CHANGELOG/" class="md-nav__link">
         
   
@@ -694,10 +721,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -715,8 +742,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -741,10 +768,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1" >
         
           
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1" id="__nav_6_1_label" tabindex="0">
             
   
   
@@ -762,8 +789,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -816,10 +843,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_1_2" >
         
           
-          <label class="md-nav__link" for="__nav_5_1_2" id="__nav_5_1_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_1_2" id="__nav_6_1_2_label" tabindex="0">
             
   
   
@@ -837,8 +864,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_1_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_1_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1509,14 +1536,15 @@ terms of the base classes that are used. Example:</p>
 
 <span class="c1"># Use this file to set the config that you prefer by editing the file</span>
 
-<span class="c1"># The next element is refering to the Config container class that</span>
-<span class="c1"># defines the config parameters of the application.</span>
-<span class="c1"># It is used when loading from command line</span>
-<span class="n">__Config_container_class__</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"config.MyExampleConfig"</span>
-
-
 <span class="c1"># With this parameter you can configure the name; defaults to 'nice example'</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"the real thing"</span>
+
+<span class="c1"># Holds the configuration parameters for application_settings</span>
+<span class="k">[application_config]</span>
+
+<span class="c1"># The Config container class that defines the config parameters of the application.</span>
+<span class="c1"># It is used when loading from command line</span>
+<span class="n">config_container_class</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"config.MyExampleConfig"</span>
 
 <span class="c1"># Holds the configuration parameters for the first section</span>
 <span class="k">[section1]</span>
@@ -1530,7 +1558,9 @@ terms of the base classes that are used. Example:</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">    </span><span class="nt">"__Settings_container_class__"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings.MyExampleSettings"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"application_settings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"settings_container_class"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings.MyExampleSettings"</span>
+<span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"the stored name"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"basics"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="nt">"totals"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
