@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0.dev0] - Unreleased
 
+### Added - 0.7.0
+
+- Documentation: a chapter on the design principles of the package, with the purpose and priorities, a
+  comparison with pydantic-settings and guidance on what does and does not belong in the package; sections
+  on limits and on settings in the chapter on usage in a library package, with an example.
+
 ### Changed - 0.7.0
 
 - File inclusion (`__include__`) now merges files deeply: tables (sections) are merged per key, other
@@ -25,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `__include__` is no longer reported as an extra parameter.
 - A toml file can include a json file and vice versa. Before, an included file was parsed with the
   loader of the including file, which failed when the formats differed.
+- Documentation: the examples now use the keys `config_container_class` and `settings_container_class` in
+  the sections `application_config` and `application_settings` (the old keys `__Config_container_class__`
+  and `__Settings_container_class__` were no longer in use); a missing parameter without default raises a
+  `ValidationError`, not a `TypeError`; unknown entries and defaults that are used are logged, not ignored
+  silently; typos.
 
 ## [0.6.0] - Released 2026-11-25
 
