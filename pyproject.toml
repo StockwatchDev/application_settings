@@ -1,7 +1,7 @@
 [project]
 name = "application_settings"
-version = "0.6.0"
-description = "For providing a python application with configuration and/or settings"
+version = "0.7.0"
+description = "Typed parameters for your application or library, loaded from a file you can read"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -11,7 +11,8 @@ dynamic = ["classifiers"]
 requires-python = ">=3.11"
 dependencies = [
   "pathvalidate (>=2.5)",
-  "pydantic (>=2.7)",
+  "pydantic (>=2.12)",
+  "pydantic-core (>=2.41.1)",
   "python-dotenv (>=1.0)",
   "tomlkit (>=0.12)",
   "attributes-doc (>=0.3.0)",
@@ -121,7 +122,11 @@ ignore_errors = true
 [tool.pytest.ini_options]
 addopts = "--cov-report=xml:coverage.xml --cov-report=term-missing --cov-config=pyproject.toml --cov=application_settings --cov=tests"
 testpaths = ["tests"]
-filterwarnings = ["error"]
+filterwarnings = [
+  "error",
+  # on Windows, the cache cannot be written when a scanner holds a lock; tests do not need it
+  "ignore::pytest.PytestCacheWarning",
+]
 
 [tool.black]
 target-version = ["py311", "py312", "py313", "py314", "py315"]

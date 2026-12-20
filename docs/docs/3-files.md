@@ -8,10 +8,10 @@ values from files and, in case of settings, store updated values to files.
 Currently, two formats are supported for persistent storage of parameters:
 [`toml`](https://toml.io/en/) and [`json`](https://www.json.org/).
 
-The `toml` format is human-oriented, flexible, standardardized and not overly complex.
+The `toml` format is human-oriented, flexible, standardized and not overly complex.
 It supports comments, and hence parameters can be easily documented in a toml file.
 However, when parameters are initialized by reading from a toml file, then changed
-(because it concerns settings) and subsequently written to file again for persistance,
+(because it concerns settings) and subsequently written to file again for persistence,
 the comments will be lost. Therefore, it does not make much sense to add documenting
 comments to a settings file. Because config parameters are read-only, comments in a
 config file will not get lost and do make sense. Because of this, the default format for
@@ -25,6 +25,20 @@ interchange between automated systems. Because of this, the default format for s
 settings parameters is `json`. The name of a settings file equals `settings.json` by
 default.
 
+Files are read and written as UTF-8. A settings file is saved safely: the new content is
+first written to a temporary file next to it, which then replaces the file in one step.
+If saving fails, then the file keeps its old content. A read-only file is not replaced:
+saving it raises a `PermissionError`. JSON is saved with an indent of 2 and with
+non-ASCII characters as they are, so that the file is easy to read.
+
+Because the file is replaced rather than overwritten:
+
+- saving needs write access to the folder of the file;
+- on Linux and macOS, the permissions are kept, and the owner and group as far as the
+  user who saves is permitted to set them; if not, a warning is logged;
+- access control lists and other extended attributes of the file are not kept;
+- other hard links to the file keep the old content.
+
 The examples introduced in the previous chapter can for example be initialized with the
 following files.
 
@@ -34,14 +48,15 @@ following files.
 
     # Use this file to set the config that you prefer by editing the file
 
-    # The next element is refering to the Config container class that
-    # defines the config parameters of the application.
-    # It is used when loading from command line
-    __Config_container_class__ = "config.MyExampleConfig"
-
-
     # With this parameter you can configure the name; defaults to 'nice example'
     name = "the real thing"
+
+    # Holds the configuration parameters for application_settings
+    [application_config]
+
+    # The Config container class that defines the config parameters of the application.
+    # It is used when loading from command line
+    config_container_class = "config.MyExampleConfig"
 
     # Holds the configuration parameters for the first section
     [section1]
@@ -56,7 +71,9 @@ following files.
 === "`settings.json` file for the settings example"
     ```json
     {
-        "__Settings_container_class__": "settings.MyExampleSettings",
+        "application_settings": {
+            "settings_container_class": "settings.MyExampleSettings"
+        },
         "name": "the stored name",
         "basics": {
             "totals": 3
@@ -65,8 +82,9 @@ following files.
 
     ```
 Although not strictly necessary, it is recommended to include the fully qualified name
-of the container class in the parameter file. The key for this item is `__Config_container_class__`
-for a configuration and `__Settings_container_class__` for settings.
+of the container class in the parameter file. The key for this item is
+`config_container_class` in the section `application_config` for a configuration, and
+`settings_container_class` in the section `application_settings` for settings.
 
 The field names of a Container class are found as:
 
@@ -82,8 +100,9 @@ The field names of a Section class are found as:
 The order of sections and/or fields in the file does not have to adhere to the order
 in which fields have been specified in the Container - or Section classes.
 
-Presence of sections and/or fields in the files that are not defined in the classes goes
-by silently.
+Sections and/or fields in the files that are not defined in the classes are ignored and
+logged as a warning. In strict mode, a config with such entries does not load (see
+[handling deviations](./6-handling_deviations.md)).
 
 Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info
@@ -113,7 +132,7 @@ do not set `load=True`, then a warning is printed. Example:
 
 ```python
 # the next statement sets the location, name and format of the settings file
-# the argument can be eiter a string or a Path
+# the argument can be either a string or a Path
 MyExampleSettings.set_filepath(r"C:\ProgramData\testsettings.toml")
 # the next statement loads the settings
 MyExampleSettings.load()
@@ -206,9 +225,9 @@ When loading a parameter file, you have a choice what should happen when the par
 file is not found in the location that has been specified:
 
 - if you `load(throw_if_file_not_found = False)`, then the `FileNotFoundError` is
-  catched by `application_settings`, an error message is generated and program flow is
+  caught by `application_settings`, an error message is generated and program flow is
   continued by trying to instantiate the config / settings using default values. If you
-  have defined parameters without default values, a TypeError exception will be raised.
+  have defined parameters without default values, a `ValidationError` will be raised.
 - if you `load(throw_if_file_not_found = True)`, then the `FileNotFoundError` exception
   is thrown and the application can decide how this situation should be handled.
 
@@ -252,11 +271,45 @@ The file inclusion mechanism has been kept simple; the following rules apply:
 
 - The key to use for specifying a file to include is `__include__`; hence, this key is
   to be treated as a keyword and is not available as field name.
-- The value can be either a single path string or an array of path strings.
+- The value can be either a single path string or an array of path strings. Anything
+  else, like a number or an empty string, raises a `ValueError`.
+- A path is relative to the folder of the file that includes it; an absolute path is
+  allowed as well. If a file is included through a symlink, then the name and the folder
+  of the link count, not those of its target.
+- Formats can be mixed: a toml file can include a json file and vice versa.
+- The value of `__include__` must be a literal path: it cannot hold a
+  [reference](./8-secrets.md) like `${env:NAME}`, because files are included before
+  references are resolved. A value that contains `${` raises a `ValueError`.
 - File inclusion can only be specified at the top level, not inside a section.
 - File inclusion is only available for configuration, not for settings.
 - File inclusion can be nested, i.e., in the included config file one can again specify
-  another file to include (albeit at the top level only).
-- If the included file specifies a key that was already specified in the file that does
-  the inclusion, then it is disregarded and the key-value pair of the latter file is
-  kept.
+  another file to include (albeit at the top level only). Files that include each other,
+  directly or indirectly, raise a `ValueError`.
+- If an included file is not found, then it is skipped and a warning is logged, unless
+  the config is loaded with `throw_if_file_not_found`: then a `FileNotFoundError` is
+  raised. A file with an unsupported extension is skipped and an error is logged. A path
+  that is not valid for the operating system always raises a `ValueError`.
+
+### How the files are merged
+
+The files are merged key by key:
+
+- A table (section) is merged with a table of the same name, at any depth: keys that
+  only one of the files specifies are all kept, and for keys that both specify, the
+  value from the file with the highest precedence is used.
+- Any other value, like a number, a string or an array, is replaced as a whole.
+
+Precedence is as follows: the including file wins over all files that it includes, and
+if several files are included, then a file wins over the ones listed before it.
+
+```toml
+__include__ = ["base.toml", "production.toml"]
+# production.toml overrides base.toml, and values set here override both
+
+[section1]
+field2 = 33
+```
+
+If `base.toml` and `production.toml` both have a `[section1]` with a `field1` and
+`production.toml` also has a `field2`, then `section1.field1` comes from
+`production.toml`, and `section1.field2` is 33.
