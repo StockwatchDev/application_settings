@@ -6,7 +6,7 @@
 - readme quickstart link develop -> <version>
 - readme full doc link develop -> <version>
 - merge release/<version> into branch master and push
-- on github, draft a new release; enter the new verion number to create a new tag;
+- on github, draft a new release; enter the new version number to create a new tag;
   select as Target master; don't enter a title, set as latest release
 - publish release, this will trigger publication on pypi and docs publication
 - check on pypi that everything is ok (including docs)

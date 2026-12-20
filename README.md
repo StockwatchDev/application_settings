@@ -1,4 +1,4 @@
-# application_settings - version develop (to become 0.7.0)
+# application_settings - version 0.7.0
 
 [![pypi](https://img.shields.io/pypi/v/application-settings.svg)](https://pypi.python.org/pypi/application-settings)
 [![versions](https://img.shields.io/pypi/pyversions/application-settings.svg)](https://github.com/StockwatchDev/application_settings)
@@ -77,10 +77,10 @@ Two kinds of parameters:
 
 Interested? Then have a look at:
 
-- the [quick start](https://stockwatchdev.github.io/application_settings/develop/quick_start/);
-- the [full documentation](https://stockwatchdev.github.io/application_settings/develop/);
-- [using it in a library](https://stockwatchdev.github.io/application_settings/develop/5-usage_in_a_library_package/);
-- the [design principles](https://stockwatchdev.github.io/application_settings/develop/design_principles/),
+- the [quick start](https://stockwatchdev.github.io/application_settings/0.7.0/quick_start/);
+- the [full documentation](https://stockwatchdev.github.io/application_settings/0.7.0/);
+- [using it in a library](https://stockwatchdev.github.io/application_settings/0.7.0/5-usage_in_a_library_package/);
+- the [design principles](https://stockwatchdev.github.io/application_settings/0.7.0/design_principles/),
   which explain what the package is for and what it is not, and how it differs from
   pydantic-settings.
 
