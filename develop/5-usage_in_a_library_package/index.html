@@ -647,6 +647,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../9-configuration_options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Configuration options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -912,6 +940,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/field_keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    field_keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/application_settings/_private/file_operations/" class="md-nav__link">
         
   
@@ -1060,6 +1116,34 @@
     
   
     toml_file_operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/unknown_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unknown_parameters
   
 
     
@@ -1561,6 +1645,9 @@ the class of that subsection returns the one that was stored last. Read it throu
 parent, as in <code>section.get().connection</code>.</p>
 <h2 id="limits">Limits</h2>
 <ul>
+<li><code>set()</code> on a Section raises an <code>UnknownParameterError</code> for unknown keys only if a
+  strict <code>ApplicationConfigSection</code> has been stored before, for instance by loading a
+  config with <code>strict_mode = true</code>. Hence, it depends on the order of the calls.</li>
 <li>If a Section class occurs twice in a Container, then each attribute keeps its own
   values, but <code>get()</code> on the class returns the one that was stored last.</li>
 <li>Section and Container have to be of the same kind: a config Section belongs in a

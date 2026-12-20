@@ -16,7 +16,7 @@
         <link rel="prev" href="../7-recipes/">
       
       
-        <link rel="next" href="../design_principles/">
+        <link rel="next" href="../9-configuration_options/">
       
       
         
@@ -703,6 +703,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../9-configuration_options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Configuration options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -968,6 +996,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/field_keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    field_keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/application_settings/_private/file_operations/" class="md-nav__link">
         
   
@@ -1116,6 +1172,34 @@
     
   
     toml_file_operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/unknown_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unknown_parameters
   
 
     
@@ -1619,7 +1703,9 @@ written back to file, and a secret should never end up there.</p>
 <li>A reference works for any parameter. The value that is found is always a string. It is
   converted to the type of the parameter in the same way as any value from the file, e.g.
   <code>"5"</code> becomes <code>5</code> for an <code>int</code> parameter; <code>strict_mode</code> does not change this. Hence, a
-  reference cannot provide a list or a table: loading then fails with a validation error.</li>
+  reference cannot provide a list or a table, nor a value for a parameter with a
+  <a href="../6-handling_deviations/#when-your-parameter-file-does-not-adhere-to-the-specified-types">pydantic strict type</a>
+  other than text: loading then fails with a validation error.</li>
 <li>References work in every part of a config file, also in included files, except
   in the section <code>application_config</code>.</li>
 <li>References are resolved when the config is loaded.</li>
@@ -1711,7 +1797,9 @@ case if the value comes from</p>
 (set <code>strict_mode = true</code> in the section <code>application_config</code>), the same is logged as an
 error and a <code>SecretsError</code> is raised as well, which lists all such parameters; the config
 that was loaded previously, if any, is not replaced in that case. Use strict mode in production: a misconfigured deployment
-then fails at startup instead of silently running with a default or literal secret.</p>
+then fails at startup instead of silently running with a default or literal secret.
+An application can insist on it with <code>load(force_strict=True)</code>, see
+<a href="../6-handling_deviations/#secure-use">secure use</a>.</p>
 <h2 id="setting-this-up-on-a-platform">Setting this up on a platform</h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Local development</label><label for="__tabbed_1_2">Docker</label><label for="__tabbed_1_3">Kubernetes</label><label for="__tabbed_1_4">CI</label></div>
 <div class="tabbed-content">

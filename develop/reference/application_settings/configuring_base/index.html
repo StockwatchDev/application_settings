@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://stockwatchdev.github.io/application_settings/reference/application_settings/configuring_base/">
       
       
-        <link rel="prev" href="../_private/toml_file_operations/">
+        <link rel="prev" href="../_private/unknown_parameters/">
       
       
         <link rel="next" href="../container_base/">
@@ -552,6 +552,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../9-configuration_options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Configuration options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -821,6 +849,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../_private/field_keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    field_keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../_private/file_operations/" class="md-nav__link">
         
   
@@ -969,6 +1025,34 @@
     
   
     toml_file_operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../_private/unknown_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unknown_parameters
   
 
     
@@ -1132,6 +1216,28 @@
     <span class="md-ellipsis">
       
         default_file_format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#application_settings.configuring_base.ConfigBase.load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#application_settings.configuring_base.ConfigBase.set_filepath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_filepath
       
     </span>
   </a>
@@ -1501,6 +1607,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#application_settings.configuring_base.ConfigBase.load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#application_settings.configuring_base.ConfigBase.set_filepath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        set_filepath
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1615,10 +1743,10 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/application_settings/configuring_base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">19</span>
-<span class="normal">20</span>
-<span class="normal">21</span>
-<span class="normal">22</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">21</span>
+<span class="normal">22</span>
+<span class="normal">23</span>
+<span class="normal">24</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">kind</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ParameterKind</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return ParameterKind.CONFIG"""</span>
     <span class="k">return</span> <span class="n">ParameterKind</span><span class="o">.</span><span class="n">CONFIG</span>
@@ -1723,10 +1851,10 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/application_settings/configuring_base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">34</span>
-<span class="normal">35</span>
-<span class="normal">36</span>
-<span class="normal">37</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">36</span>
+<span class="normal">37</span>
+<span class="normal">38</span>
+<span class="normal">39</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">kind</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ParameterKind</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return ParameterKind.CONFIG"""</span>
     <span class="k">return</span> <span class="n">ParameterKind</span><span class="o">.</span><span class="n">CONFIG</span>
@@ -1758,13 +1886,247 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/application_settings/configuring_base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">39</span>
-<span class="normal">40</span>
-<span class="normal">41</span>
-<span class="normal">42</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">41</span>
+<span class="normal">42</span>
+<span class="normal">43</span>
+<span class="normal">44</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">default_file_format</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">FileFormat</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the default file format"""</span>  <span class="c1"># disable=duplicate-code</span>
     <span class="k">return</span> <span class="n">FileFormat</span><span class="o">.</span><span class="n">TOML</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="application_settings.configuring_base.ConfigBase.load" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">load</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+</h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">load</span><span class="p">(</span><span class="n">throw_if_file_not_found</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">force_strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Create a new singleton, try to load parameter values from file.</p>
+<p>force_strict=True applies strict mode to this load, whatever the file says;
+force_strict=False leaves it to the file. If a forced-strict load fails (raises), a
+later implicit load by get() is forced strict too, so that the invalid file cannot
+be silently used. This lasts until a load succeeds.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="FileNotFoundError">FileNotFoundError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if throw_if_file_not_found == True and filepath() cannot be resolved</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>TOMLDecodeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if FileFormat == TOML and the file is not a valid toml document</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>JSONDecodeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if FileFormat == JSON and the file is not a valid json document</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pydantic.ValidationError">ValidationError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a parameter value in the file cannot be coerced into the specified parameter type</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnknownParameterError (application_settings._private.unknown_parameters.UnknownParameterError)" href="../_private/unknown_parameters/#application_settings._private.unknown_parameters.UnknownParameterError">UnknownParameterError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>in strict mode, if the file has unknown parameters</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SecretsError (application_settings._private.secret_checks.SecretsError)" href="../_private/secret_checks/#application_settings._private.secret_checks.SecretsError">SecretsError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>in strict mode, if a secret does not come from a reference</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/application_settings/configuring_base.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">46</span>
+<span class="normal">47</span>
+<span class="normal">48</span>
+<span class="normal">49</span>
+<span class="normal">50</span>
+<span class="normal">51</span>
+<span class="normal">52</span>
+<span class="normal">53</span>
+<span class="normal">54</span>
+<span class="normal">55</span>
+<span class="normal">56</span>
+<span class="normal">57</span>
+<span class="normal">58</span>
+<span class="normal">59</span>
+<span class="normal">60</span>
+<span class="normal">61</span>
+<span class="normal">62</span>
+<span class="normal">63</span>
+<span class="normal">64</span>
+<span class="normal">65</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span>
+    <span class="bp">cls</span><span class="p">,</span> <span class="n">throw_if_file_not_found</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">force_strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create a new singleton, try to load parameter values from file.</span>
+
+<span class="sd">    force_strict=True applies strict mode to this load, whatever the file says;</span>
+<span class="sd">    force_strict=False leaves it to the file. If a forced-strict load fails (raises), a</span>
+<span class="sd">    later implicit load by get() is forced strict too, so that the invalid file cannot</span>
+<span class="sd">    be silently used. This lasts until a load succeeds.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        FileNotFoundError: if throw_if_file_not_found == True and filepath() cannot be resolved</span>
+<span class="sd">        TOMLDecodeError: if FileFormat == TOML and the file is not a valid toml document</span>
+<span class="sd">        JSONDecodeError: if FileFormat == JSON and the file is not a valid json document</span>
+<span class="sd">        ValidationError: if a parameter value in the file cannot be coerced into the specified parameter type</span>
+<span class="sd">        UnknownParameterError: in strict mode, if the file has unknown parameters</span>
+<span class="sd">        SecretsError: in strict mode, if a secret does not come from a reference</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_create_instance</span><span class="p">(</span><span class="n">throw_if_file_not_found</span><span class="p">,</span> <span class="n">force_strict</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="application_settings.configuring_base.ConfigBase.set_filepath" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">set_filepath</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+</h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">set_filepath</span><span class="p">(</span><span class="n">file_path</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">force_strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set the path for the config file (a singleton) and optionally load it.</p>
+<p>force_strict is passed on to load().</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if file_path is not a valid path for the OS running the code,
+or if force_strict is True while load is False</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/application_settings/configuring_base.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">67</span>
+<span class="normal">68</span>
+<span class="normal">69</span>
+<span class="normal">70</span>
+<span class="normal">71</span>
+<span class="normal">72</span>
+<span class="normal">73</span>
+<span class="normal">74</span>
+<span class="normal">75</span>
+<span class="normal">76</span>
+<span class="normal">77</span>
+<span class="normal">78</span>
+<span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span>
+<span class="normal">82</span>
+<span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_filepath</span><span class="p">(</span>
+    <span class="bp">cls</span><span class="p">,</span> <span class="n">file_path</span><span class="p">:</span> <span class="n">PathOrStr</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">load</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">force_strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the path for the config file (a singleton) and optionally load it.</span>
+
+<span class="sd">    force_strict is passed on to load().</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: if file_path is not a valid path for the OS running the code,</span>
+<span class="sd">            or if force_strict is True while load is False</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">force_strict</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">set_filepath</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="n">load</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">load</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"force_strict only has an effect together with load=True"</span><span class="p">)</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">_store_filepath</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">force_strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

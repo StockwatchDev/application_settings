@@ -675,6 +675,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../9-configuration_options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Configuration options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -940,6 +968,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/field_keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    field_keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/application_settings/_private/file_operations/" class="md-nav__link">
         
   
@@ -1088,6 +1144,34 @@
     
   
     toml_file_operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/unknown_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unknown_parameters
   
 
     
@@ -1517,6 +1601,19 @@ format, which makes it less human-oriented than <code>toml</code>, but it is use
 interchange between automated systems. Because of this, the default format for storing
 settings parameters is <code>json</code>. The name of a settings file equals <code>settings.json</code> by
 default.</p>
+<p>Files are read and written as UTF-8. A settings file is saved safely: the new content is
+first written to a temporary file next to it, which then replaces the file in one step.
+If saving fails, then the file keeps its old content. A read-only file is not replaced:
+saving it raises a <code>PermissionError</code>. JSON is saved with an indent of 2 and with
+non-ASCII characters as they are, so that the file is easy to read.</p>
+<p>Because the file is replaced rather than overwritten:</p>
+<ul>
+<li>saving needs write access to the folder of the file;</li>
+<li>on Linux and macOS, the permissions are kept, and the owner and group as far as the
+  user who saves is permitted to set them; if not, a warning is logged;</li>
+<li>access control lists and other extended attributes of the file are not kept;</li>
+<li>other hard links to the file keep the old content.</li>
+</ul>
 <p>The examples introduced in the previous chapter can for example be initialized with the
 following files.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1"><code>config.toml</code> file for the configuration example</label><label for="__tabbed_1_2"><code>settings.json</code> file for the settings example</label></div>
@@ -1577,9 +1674,9 @@ of the container class in the parameter file. The key for this item is
 </ul>
 <p>The order of sections and/or fields in the file does not have to adhere to the order
 in which fields have been specified in the Container - or Section classes.</p>
-<p>Sections and/or fields in the files that are not defined in the classes are ignored. This
-is logged: as a debug message, or as a warning when <code>strict_mode</code> is set in the section
-<code>application_config</code> (config) or <code>application_settings</code> (settings).</p>
+<p>Sections and/or fields in the files that are not defined in the classes are ignored and
+logged as a warning. In strict mode, a config with such entries does not load (see
+<a href="../6-handling_deviations/">handling deviations</a>).</p>
 <p>Fields or complete sections defined in the classes can be absent in the files as long as
 default values have been specified for all fields that have been left out. More info
 on data validation is given in the <a href="../6-handling_deviations/">section on handling deviations</a></p>
@@ -1736,7 +1833,8 @@ file from the different configurations.</p>
 <li>The value can be either a single path string or an array of path strings. Anything
   else, like a number or an empty string, raises a <code>ValueError</code>.</li>
 <li>A path is relative to the folder of the file that includes it; an absolute path is
-  allowed as well.</li>
+  allowed as well. If a file is included through a symlink, then the name and the folder
+  of the link count, not those of its target.</li>
 <li>Formats can be mixed: a toml file can include a json file and vice versa.</li>
 <li>The value of <code>__include__</code> must be a literal path: it cannot hold a
   <a href="../8-secrets/">reference</a> like <code>${env:NAME}</code>, because files are included before

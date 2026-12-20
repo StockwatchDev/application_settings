@@ -636,6 +636,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../9-configuration_options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Configuration options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -901,6 +929,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/field_keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    field_keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/application_settings/_private/file_operations/" class="md-nav__link">
         
   
@@ -1049,6 +1105,34 @@
     
   
     toml_file_operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/application_settings/_private/unknown_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unknown_parameters
   
 
     
@@ -1450,7 +1534,9 @@ settings can be changed programmatically by calling a class method
 <code>update(changes: dict[str, dict[str, Any])</code>, where the argument <code>changes</code> is a dictionary
 in which each key is the name of a parameter that is to be updated. For updating a nested
 section, the key needs to hold the section name and the value should hold a dictionary
-with str-type keys again, etc.</p>
+with str-type keys again, etc. Sections are merged: parameters that are not in <code>changes</code>
+keep their current value, also inside a nested section. A parameter whose value is a
+dictionary is merged in the same way, so <code>update()</code> cannot remove a key from it.</p>
 <p>The method <code>update</code> will replace the stored settings
 in the private module global with an updated instance and the settings file will be
 updated as well. So the invocation of <code>get()</code> after <code>update</code> or application restart or
