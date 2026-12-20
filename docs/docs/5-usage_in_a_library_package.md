@@ -143,6 +143,9 @@ parent, as in `section.get().connection`.
 
 ## Limits
 
+- `set()` on a Section raises an `UnknownParameterError` for unknown keys only if a
+  strict `ApplicationConfigSection` has been stored before, for instance by loading a
+  config with `strict_mode = true`. Hence, it depends on the order of the calls.
 - If a Section class occurs twice in a Container, then each attribute keeps its own
   values, but `get()` on the class returns the one that was stored last.
 - Section and Container have to be of the same kind: a config Section belongs in a

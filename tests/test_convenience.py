@@ -53,10 +53,10 @@ class MockParameterContainerProtocolClass:
         """_set method"""
         return self
 
-    def _check_uninitialized_and_extra(
-        self, data: dict[str, Any], section_name: str = ""
+    def _report_defaults(
+        self, data: dict[str, Any], level: int, section_name: str = ""
     ) -> Self:
-        """_check_uninitialized_and_extra method"""
+        """_report_defaults method"""
         return self
 
     @classmethod

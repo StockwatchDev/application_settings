@@ -54,7 +54,9 @@ The following rules apply:
 - A reference works for any parameter. The value that is found is always a string. It is
   converted to the type of the parameter in the same way as any value from the file, e.g.
   `"5"` becomes `5` for an `int` parameter; `strict_mode` does not change this. Hence, a
-  reference cannot provide a list or a table: loading then fails with a validation error.
+  reference cannot provide a list or a table, nor a value for a parameter with a
+  [pydantic strict type](./6-handling_deviations.md#when-your-parameter-file-does-not-adhere-to-the-specified-types)
+  other than text: loading then fails with a validation error.
 - References work in every part of a config file, also in included files, except
   in the section `application_config`.
 - References are resolved when the config is loaded.
@@ -166,6 +168,8 @@ By default, a warning is logged that names the parameter (never its value). In s
 error and a `SecretsError` is raised as well, which lists all such parameters; the config
 that was loaded previously, if any, is not replaced in that case. Use strict mode in production: a misconfigured deployment
 then fails at startup instead of silently running with a default or literal secret.
+An application can insist on it with `load(force_strict=True)`, see
+[secure use](./6-handling_deviations.md#secure-use).
 
 ## Setting this up on a platform
 

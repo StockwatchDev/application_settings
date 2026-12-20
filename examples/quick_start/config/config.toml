@@ -15,7 +15,8 @@ config_container_class = "config.MyExampleConfig"
 # Whether or not to apply strict mode. In strict mode, warnings rather than debug messages are logged when: 
 # 1) parameters are accessed before a file is loaded
 # 2) parameters are missing from the loaded file
-# 3) unknown parameters are found in the loaded file"""
+# Unknown parameters in the loaded file are logged as warnings without strict mode; in
+# strict mode they are errors, as is a secret that does not come from a reference.
 strict_mode = true
 
 
